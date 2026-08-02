@@ -1,0 +1,14 @@
+# Усе, що не потрібне для збірки образу. node_modules критично:
+# інакше в образ поїдуть бінарники, зібрані під хост-платформу.
+node_modules
+dist
+.git
+.gitignore
+*.log
+.vscode
+.idea
+.DS_Store
+Dockerfile
+.dockerignore
+README.md
+DESIGN.md

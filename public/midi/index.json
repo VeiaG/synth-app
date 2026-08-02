@@ -1,0 +1,17 @@
+[
+  {
+    "id": "demo-ode-to-joy",
+    "title": "Ода до радості (Бетховен)",
+    "file": "ode-to-joy.mid"
+  },
+  {
+    "id": "demo-c-major-scale",
+    "title": "Гама до мажор, дві октави",
+    "file": "c-major-scale.mid"
+  },
+  {
+    "id": "demo-arpeggio-etude",
+    "title": "Етюд-арпеджіо",
+    "file": "arpeggio-etude.mid"
+  }
+]
