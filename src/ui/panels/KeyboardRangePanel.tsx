@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { KeyboardIcon, TrashIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { t as translate } from '../../i18n/index.ts';
+import { useT } from '../../i18n/useT.ts';
 import { pitchName } from '../../model/chords.ts';
 import { countOutOfRange } from '../../model/range-fit.ts';
 import type { AppSettings } from '../../model/types.ts';
@@ -10,23 +12,15 @@ import { PanelHint, PanelSection, PanelWarning } from './Panel.tsx';
 
 type Step = 'idle' | 'lowest' | 'highest';
 
-const RANGE_OPTIONS = [
-  { value: 'song', label: 'Під трек' },
-  { value: 'device', label: 'Мій інструмент' },
-  { value: 'full', label: 'Усі 88' },
-] as const satisfies readonly {
-  value: AppSettings['keyboardRange'];
-  label: string;
-}[];
-
-const OUT_OF_RANGE_OPTIONS = [
-  { value: 'backing', label: 'Грає програма' },
-  { value: 'fold', label: 'Перенести в октаву' },
-  { value: 'keep', label: 'Лишити як є' },
-] as const;
+const RANGE_VALUES = [
+  'song',
+  'device',
+  'full',
+] as const satisfies readonly AppSettings['keyboardRange'][];
 
 /** Що робити з нотами, яких на інструменті фізично немає. */
 function OutOfRangeControl() {
+  const t = useT();
   const settings = useStore((s) => s.settings);
   const setSettings = useStore((s) => s.setSettings);
   const song = useStore((s) => s.song);
@@ -34,49 +28,47 @@ function OutOfRangeControl() {
   const affected = song ? countOutOfRange(song.notes) : 0;
 
   return (
-    <PanelSection title="Ноти поза діапазоном">
+    <PanelSection title={t('range.outTitle')}>
       <PanelHint>
         {affected === 0
-          ? 'Уся партія влазить у твій інструмент.'
-          : `${affected} нот партії не влазить у твій діапазон.`}
+          ? t('range.allFits')
+          : t('range.outCount', { count: affected })}
       </PanelHint>
       <Segmented
         fill
         size="sm"
         value={settings.outOfRange}
         onChange={(mode) => setSettings({ outOfRange: mode })}
-        options={OUT_OF_RANGE_OPTIONS}
+        options={[
+          { value: 'backing', label: t('range.outBacking') },
+          { value: 'fold', label: t('range.outFold') },
+          { value: 'keep', label: t('range.outKeep') },
+        ]}
       />
       <PanelHint>
-        {settings.outOfRange === 'backing' &&
-          'Такі ноти звучать, але грати їх не треба — музика лишається цілою.'}
-        {settings.outOfRange === 'fold' &&
-          'Ноти переносяться на октаву вгору чи вниз: граєш усе сам, тональність та сама, змінюється регістр.'}
-        {settings.outOfRange === 'keep' &&
-          'Ноти лишаються як у файлі. Чекати на них програма все одно не буде — інакше це глухий кут.'}
+        {settings.outOfRange === 'backing' && t('range.hintBacking')}
+        {settings.outOfRange === 'fold' && t('range.hintFold')}
+        {settings.outOfRange === 'keep' && t('range.hintKeep')}
       </PanelHint>
       {settings.outOfRange === 'keep' &&
         settings.keyboardRange === 'device' &&
-        affected > 0 && (
-          <PanelWarning>
-            При клавіатурі «Мій інструмент» цих нот не буде видно взагалі — для
-            них немає клавіші на екрані.
-          </PanelWarning>
-        )}
+        affected > 0 && <PanelWarning>{t('range.keepWarning')}</PanelWarning>}
       {engine.practice.reachable === null && (
-        <PanelWarning>
-          Діапазон ще не застосовано — перевідкрий трек.
-        </PanelWarning>
+        <PanelWarning>{t('range.notApplied')}</PanelWarning>
       )}
     </PanelSection>
   );
 }
 
 function describe(range: { min: number; max: number }): string {
-  const whites = countWhite(range.min, range.max);
-  return `${pitchName(range.min, true)}–${pitchName(range.max, true)} · ${
-    range.max - range.min + 1
-  } клавіш (${whites} білих)`;
+  const count = range.max - range.min + 1;
+  return translate('range.describe', {
+    range: `${pitchName(range.min, true)}–${pitchName(range.max, true)}`,
+    keys: translate('range.keyCount', { count }),
+    white: translate('range.whiteCount', {
+      count: countWhite(range.min, range.max),
+    }),
+  });
 }
 
 function countWhite(min: number, max: number): number {
@@ -92,6 +84,7 @@ function countWhite(min: number, max: number): number {
  * інструмента — і застосунок більше не малює клавіш, яких у тебе немає.
  */
 export function KeyboardRangePanel() {
+  const t = useT();
   const settings = useStore((s) => s.settings);
   const setSettings = useStore((s) => s.setSettings);
   const [step, setStep] = useState<Step>('idle');
@@ -123,48 +116,47 @@ export function KeyboardRangePanel() {
 
   return (
     <>
-      <PanelSection title="Клавіатура на екрані">
+      <PanelSection title={t('range.keyboardTitle')}>
         <Segmented
           fill
           size="sm"
           value={settings.keyboardRange}
           onChange={(mode) => setSettings({ keyboardRange: mode })}
-          options={RANGE_OPTIONS.map((option) => ({
-            ...option,
-            disabled: option.value === 'device' && !settings.deviceRange,
+          options={RANGE_VALUES.map((value) => ({
+            value,
+            label: t(`range.${value}`),
+            disabled: value === 'device' && !settings.deviceRange,
             title:
-              option.value === 'device' && !settings.deviceRange
-                ? 'Спершу відкалібруй діапазон'
+              value === 'device' && !settings.deviceRange
+                ? t('range.calibrateFirst')
                 : undefined,
           }))}
         />
         <PanelHint>
-          {settings.keyboardRange === 'song' &&
-            'Показує лише октави, задіяні в треку. Клавіші ширші, але діапазон стрибає від треку до треку.'}
+          {settings.keyboardRange === 'song' && t('range.hintSong')}
           {settings.keyboardRange === 'device' &&
             settings.deviceRange &&
-            `Твій інструмент: ${describe(settings.deviceRange)}`}
-          {settings.keyboardRange === 'full' &&
-            'Повний рояль A0–C8, 88 клавіш. Діапазон однаковий завжди.'}
+            t('range.hintDevice', { range: describe(settings.deviceRange) })}
+          {settings.keyboardRange === 'full' && t('range.hintFull')}
         </PanelHint>
 
         {step === 'idle' ? (
           <Button variant="outline" size="sm" onClick={() => setStep('lowest')}>
             <KeyboardIcon />
             {settings.deviceRange
-              ? 'Відкалібрувати заново'
-              : 'Відкалібрувати під мою клавіатуру'}
+              ? t('range.recalibrate')
+              : t('range.calibrate')}
           </Button>
         ) : (
           <div className="flex flex-col items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3">
             <strong className="text-sm font-medium text-warning">
               {step === 'lowest'
-                ? 'Натисни найнижчу клавішу на своєму інструменті'
-                : 'Тепер найвищу'}
+                ? t('range.pressLowest')
+                : t('range.pressHighest')}
             </strong>
             {lowest !== null && (
               <span className="mono text-muted-foreground">
-                Найнижча: {pitchName(lowest, true)}
+                {t('range.lowest', { note: pitchName(lowest, true) })}
               </span>
             )}
             <Button
@@ -175,14 +167,12 @@ export function KeyboardRangePanel() {
                 setLowest(null);
               }}
             >
-              Скасувати
+              {t('common.cancel')}
             </Button>
           </div>
         )}
         {step !== 'idle' && !getEngine().midi.activeDeviceId && (
-          <PanelWarning>
-            MIDI-пристрій не вибрано — калібрування не побачить натискань.
-          </PanelWarning>
+          <PanelWarning>{t('range.noDeviceWarning')}</PanelWarning>
         )}
       </PanelSection>
 
@@ -204,7 +194,7 @@ export function KeyboardRangePanel() {
           }
         >
           <TrashIcon />
-          Забути діапазон інструмента
+          {t('range.forget')}
         </Button>
       )}
     </>

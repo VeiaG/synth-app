@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import type { NoteEvent, Song, TrackInfo, TrackRole } from './types.ts';
 
 /**
@@ -95,14 +96,14 @@ export function recomputeKeyRange(song: Song): void {
 export function describeRole(role: TrackRole): string {
   switch (role) {
     case 'off':
-      return 'Вимкнено';
+      return t('role.off');
     case 'backing':
-      return 'Фон';
+      return t('role.backing');
     case 'auto':
-      return 'Граю (авто)';
+      return t('role.auto');
     case 'left':
-      return 'Ліва рука';
+      return t('role.left');
     case 'right':
-      return 'Права рука';
+      return t('role.right');
   }
 }

@@ -6,6 +6,7 @@ import { Separator } from '@/components/ui/separator';
 import { Kbd } from '@/components/ui/kbd';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
+import { useT } from '../i18n/useT.ts';
 import { CanvasRenderer } from '../render/canvas-renderer.ts';
 import { getEngine, useStore } from '../state/ui-store.ts';
 import { Legend } from './Legend.tsx';
@@ -19,12 +20,8 @@ import { TracksPanel } from './panels/TracksPanel.tsx';
 import { TransportBar } from './panels/TransportBar.tsx';
 import { useShortcuts } from './useShortcuts.ts';
 
-const PLAY_MODES = [
-  { value: 'practice', label: 'Практика' },
-  { value: 'play', label: 'Гра' },
-] as const;
-
 export function PlayerScreen() {
+  const t = useT();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<CanvasRenderer | null>(null);
   const song = useStore((s) => s.song);
@@ -95,27 +92,34 @@ export function PlayerScreen() {
     (d) => d.id === snapshot.activeDeviceId,
   );
 
+  const playModes = [
+    { value: 'practice', label: t('player.modePractice') },
+    { value: 'play', label: t('player.modePlay') },
+  ] as const;
+
   return (
     <div className="flex h-full flex-col">
       <header className="flex h-14 shrink-0 items-center gap-3 border-b bg-card px-3">
         <Button variant="ghost" size="sm" onClick={goLibrary}>
           <ChevronLeftIcon />
-          Бібліотека
+          {t('player.library')}
         </Button>
         <Separator orientation="vertical" className="h-5" />
         <strong className="truncate font-heading text-sm font-semibold">
-          {songMeta?.title ?? 'Без назви'}
+          {songMeta?.title ?? t('player.untitled')}
         </strong>
         <Segmented
           size="sm"
           value={snapshot?.playMode ?? 'practice'}
           onChange={(mode) => engine.setPlayMode(mode)}
-          options={PLAY_MODES}
+          options={playModes}
         />
         <div className="flex-1" />
         {!snapshot?.audioReady && (
           <Badge variant="secondary" className="mono">
-            Семпли {Math.round((snapshot?.audioProgress ?? 0) * 100)}%
+            {t('player.samples', {
+              percent: Math.round((snapshot?.audioProgress ?? 0) * 100),
+            })}
           </Badge>
         )}
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -126,7 +130,7 @@ export function PlayerScreen() {
             )}
           />
           <span className="max-w-40 truncate">
-            {activeDevice?.name ?? 'MIDI не підключено'}
+            {activeDevice?.name ?? t('player.midiNotConnected')}
           </span>
         </div>
         <Tooltip>
@@ -135,7 +139,7 @@ export function PlayerScreen() {
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label="Гарячі клавіші"
+                aria-label={t('player.shortcuts')}
                 onClick={() => setShowShortcuts(true)}
               >
                 <KeyboardIcon />
@@ -143,7 +147,7 @@ export function PlayerScreen() {
             }
           />
           <TooltipContent>
-            Гарячі клавіші <Kbd>?</Kbd>
+            {t('player.shortcuts')} <Kbd>?</Kbd>
           </TooltipContent>
         </Tooltip>
       </header>

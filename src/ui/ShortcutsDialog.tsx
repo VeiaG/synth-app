@@ -6,52 +6,58 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
+import type { TranslationKey } from '../i18n/index.ts';
+import { useT } from '../i18n/useT.ts';
 import { useStore } from '../state/ui-store.ts';
 
 /** Джерело правди — `useShortcuts.ts`; при зміні клавіш правити обидва місця. */
-const GROUPS: { title: string; items: { keys: string[]; label: string }[] }[] = [
+const GROUPS: {
+  title: TranslationKey;
+  items: { keys: string[]; label: TranslationKey }[];
+}[] = [
   {
-    title: 'Відтворення',
+    title: 'shortcuts.groupPlayback',
     items: [
-      { keys: ['Space'], label: 'Грати / пауза' },
-      { keys: ['Home'], label: 'На початок' },
-      { keys: ['←'], label: 'На такт назад' },
-      { keys: ['→'], label: 'На такт уперед' },
-      { keys: ['Backspace'], label: 'Скасувати перехід' },
+      { keys: ['Space'], label: 'shortcuts.playPause' },
+      { keys: ['Home'], label: 'shortcuts.toStart' },
+      { keys: ['←'], label: 'shortcuts.barBack' },
+      { keys: ['→'], label: 'shortcuts.barForward' },
+      { keys: ['Backspace'], label: 'shortcuts.undoSeek' },
     ],
   },
   {
-    title: 'Темп і руки',
+    title: 'shortcuts.groupTempo',
     items: [
-      { keys: ['['], label: 'Повільніше на 5%' },
-      { keys: [']'], label: 'Швидше на 5%' },
-      { keys: ['1'], label: 'Обидві руки' },
-      { keys: ['2'], label: 'Права рука' },
-      { keys: ['3'], label: 'Ліва рука' },
+      { keys: ['['], label: 'shortcuts.slower' },
+      { keys: [']'], label: 'shortcuts.faster' },
+      { keys: ['1'], label: 'shortcuts.bothHands' },
+      { keys: ['2'], label: 'shortcuts.rightHand' },
+      { keys: ['3'], label: 'shortcuts.leftHand' },
     ],
   },
   {
-    title: 'Луп',
+    title: 'shortcuts.groupLoop',
     items: [
-      { keys: ['A'], label: 'Позначка A' },
-      { keys: ['B'], label: 'Позначка B' },
-      { keys: ['L'], label: 'Увімкнути / вимкнути луп' },
-      { keys: ['Shift', 'L'], label: 'Залупити поточний такт' },
-      { keys: ['Shift', '←'], label: 'Звузити луп' },
-      { keys: ['Shift', '→'], label: 'Розширити луп' },
+      { keys: ['A'], label: 'shortcuts.markA' },
+      { keys: ['B'], label: 'shortcuts.markB' },
+      { keys: ['L'], label: 'shortcuts.toggleLoop' },
+      { keys: ['Shift', 'L'], label: 'shortcuts.loopBar' },
+      { keys: ['Shift', '←'], label: 'shortcuts.shrinkLoop' },
+      { keys: ['Shift', '→'], label: 'shortcuts.expandLoop' },
     ],
   },
   {
-    title: 'Інше',
+    title: 'shortcuts.groupOther',
     items: [
-      { keys: ['M'], label: 'Метроном' },
-      { keys: ['Esc'], label: 'Закрити панель' },
-      { keys: ['?'], label: 'Ця довідка' },
+      { keys: ['M'], label: 'shortcuts.metronome' },
+      { keys: ['Esc'], label: 'shortcuts.closePanel' },
+      { keys: ['?'], label: 'shortcuts.thisHelp' },
     ],
   },
 ];
 
 export function ShortcutsDialog() {
+  const t = useT();
   const open = useStore((s) => s.showShortcuts);
   const setShowShortcuts = useStore((s) => s.setShowShortcuts);
 
@@ -59,18 +65,15 @@ export function ShortcutsDialog() {
     <Dialog open={open} onOpenChange={setShowShortcuts}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Гарячі клавіші</DialogTitle>
-          <DialogDescription>
-            Руки на клавіатурі піаніно, не на мишці — тому більшість дій має
-            клавішу. У полях вводу вони не спрацьовують.
-          </DialogDescription>
+          <DialogTitle>{t('shortcuts.title')}</DialogTitle>
+          <DialogDescription>{t('shortcuts.description')}</DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-5 sm:grid-cols-2">
           {GROUPS.map((group) => (
             <section key={group.title} className="flex flex-col gap-2">
               <h3 className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                {group.title}
+                {t(group.title)}
               </h3>
               <ul className="flex flex-col gap-1.5">
                 {group.items.map((item) => (
@@ -78,7 +81,7 @@ export function ShortcutsDialog() {
                     key={item.label}
                     className="flex items-center justify-between gap-3"
                   >
-                    <span className="text-xs">{item.label}</span>
+                    <span className="text-xs">{t(item.label)}</span>
                     <KbdGroup className="shrink-0">
                       {item.keys.map((key) => (
                         <Kbd key={key}>{key}</Kbd>

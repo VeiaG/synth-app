@@ -10,6 +10,8 @@ import {
 } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
+import { LANGUAGES, LANGUAGE_NAMES, type Lang } from '../../i18n/index.ts';
+import { useT } from '../../i18n/useT.ts';
 import { getEngine, useStore } from '../../state/ui-store.ts';
 import { Segmented } from '../Segmented.tsx';
 import { SliderField } from '../SliderField.tsx';
@@ -18,41 +20,48 @@ import { Panel, PanelHint, PanelSection, PanelWarning } from './Panel.tsx';
 
 const NO_DEVICE = '__none__';
 
-const METRONOME_OPTIONS = [
-  { value: 'off', label: 'Без звуку' },
-  { value: 'countin', label: 'Тільки відлік' },
-  { value: 'always', label: 'Завжди' },
-] as const;
-
-const CHORD_OPTIONS = [
-  { value: 'hold-all', label: 'Акорд весь разом' },
-  { value: 'grace', label: 'Можна арпеджо' },
-] as const;
-
-const COUNT_IN_LABELS: Record<string, string> = {
-  '0': 'вимкнено',
-  '1': '1 такт',
-  '2': '2 такти',
-};
-
-const DIRECTION_LABELS: Record<string, string> = {
-  down: 'згори вниз',
-  up: 'знизу вгору',
-};
-
-const NOTE_LABEL_LABELS: Record<string, string> = {
-  off: 'вимкнено',
-  letters: 'тільки букви',
-  'letters-octave': 'букви з октавою',
-};
+const LANGUAGE_LABELS: Record<string, string> = Object.fromEntries(
+  LANGUAGES.map((lang) => [lang, LANGUAGE_NAMES[lang]]),
+);
 
 export function SettingsPanel() {
+  const t = useT();
   const settings = useStore((s) => s.settings);
   const setSettings = useStore((s) => s.setSettings);
   const snapshot = useStore((s) => s.snapshot);
   const engine = getEngine();
 
-  const deviceLabels: Record<string, string> = { [NO_DEVICE]: '— не вибрано —' };
+  const metronomeOptions = [
+    { value: 'off', label: t('settings.metronomeOff') },
+    { value: 'countin', label: t('settings.metronomeCountin') },
+    { value: 'always', label: t('settings.metronomeAlways') },
+  ] as const;
+
+  const chordOptions = [
+    { value: 'hold-all', label: t('settings.chordHoldAll') },
+    { value: 'grace', label: t('settings.chordGrace') },
+  ] as const;
+
+  const countInLabels: Record<string, string> = {
+    '0': t('settings.countIn0'),
+    '1': t('settings.countIn1'),
+    '2': t('settings.countIn2'),
+  };
+
+  const directionLabels: Record<string, string> = {
+    down: t('settings.directionDown'),
+    up: t('settings.directionUp'),
+  };
+
+  const noteLabelLabels: Record<string, string> = {
+    off: t('settings.noteLabelsOff'),
+    letters: t('settings.noteLabelsLetters'),
+    'letters-octave': t('settings.noteLabelsOctave'),
+  };
+
+  const deviceLabels: Record<string, string> = {
+    [NO_DEVICE]: t('settings.noDevice'),
+  };
   for (const device of snapshot?.midiDevices ?? []) {
     deviceLabels[device.id] = device.manufacturer
       ? `${device.name} · ${device.manufacturer}`
@@ -60,13 +69,24 @@ export function SettingsPanel() {
   }
 
   return (
-    <Panel title="Налаштування" icon={<Settings2Icon className="size-4" />}>
-      <PanelSection title="MIDI-пристрій">
+    <Panel
+      title={t('settings.title')}
+      icon={<Settings2Icon className="size-4" />}
+    >
+      <PanelSection>
+        <SelectField
+          label={t('settings.language')}
+          value={settings.language}
+          labels={LANGUAGE_LABELS}
+          onChange={(value) => setSettings({ language: value as Lang })}
+        />
+      </PanelSection>
+
+      <Separator />
+
+      <PanelSection title={t('settings.midiDevice')}>
         {snapshot?.midiSupport !== 'ok' && (
-          <PanelWarning>
-            Web MIDI працює лише в Chrome / Edge. У Firefox і Safari підключити
-            клавіатуру не вийде.
-          </PanelWarning>
+          <PanelWarning>{t('settings.midiWarning')}</PanelWarning>
         )}
 
         <Select
@@ -80,11 +100,11 @@ export function SettingsPanel() {
           <SelectTrigger className="w-full">
             <CableIcon className="text-muted-foreground" />
             <SelectValue>
-              {(value: string) => deviceLabels[value] ?? '— не вибрано —'}
+              {(value: string) => deviceLabels[value] ?? t('settings.noDevice')}
             </SelectValue>
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={NO_DEVICE}>— не вибрано —</SelectItem>
+            <SelectItem value={NO_DEVICE}>{t('settings.noDevice')}</SelectItem>
             {snapshot?.midiDevices.map((device) => (
               <SelectItem key={device.id} value={device.id}>
                 {deviceLabels[device.id]}
@@ -94,18 +114,19 @@ export function SettingsPanel() {
         </Select>
 
         <SliderField
-          label="Компенсація затримки вводу"
+          label={t('settings.inputLatency')}
           min={-100}
           max={100}
           step={1}
           value={settings.inputOffsetMs}
           onChange={(v) => setSettings({ inputOffsetMs: v })}
-          format={(v) => `${v} мс`}
+          format={(v) => t('unit.ms', { value: v })}
         />
         <div className="flex items-center justify-between gap-2">
           <PanelHint>
-            Вихідна затримка звукової карти:{' '}
-            {Math.round(engine.audio.outputLatency * 1000)} мс
+            {t('settings.outputLatency', {
+              value: Math.round(engine.audio.outputLatency * 1000),
+            })}
           </PanelHint>
           <Button
             variant="ghost"
@@ -114,16 +135,16 @@ export function SettingsPanel() {
             onClick={() => setSettings({ inputOffsetMs: 0 })}
           >
             <RotateCcwIcon />
-            Скинути
+            {t('common.reset')}
           </Button>
         </div>
       </PanelSection>
 
       <Separator />
 
-      <PanelSection title="Звук">
+      <PanelSection title={t('settings.sound')}>
         <SliderField
-          label="Трек"
+          label={t('settings.trackVolume')}
           min={0}
           max={1}
           step={0.05}
@@ -132,7 +153,7 @@ export function SettingsPanel() {
           format={percent}
         />
         <SliderField
-          label="Твоя гра"
+          label={t('settings.userVolume')}
           min={0}
           max={1}
           step={0.05}
@@ -141,7 +162,7 @@ export function SettingsPanel() {
           format={percent}
         />
         <SliderField
-          label="Метроном"
+          label={t('settings.metronomeVolume')}
           min={0}
           max={1}
           step={0.05}
@@ -151,7 +172,7 @@ export function SettingsPanel() {
         />
         <SwitchField
           id="sound-active-hands"
-          label="Озвучувати й ті руки, які граєш сам"
+          label={t('settings.soundActiveHands')}
           checked={settings.soundActiveHands}
           onChange={(checked) => setSettings({ soundActiveHands: checked })}
         />
@@ -159,53 +180,50 @@ export function SettingsPanel() {
 
       <Separator />
 
-      <PanelSection title="Метроном і відлік">
+      <PanelSection title={t('settings.metronomeSection')}>
         <Segmented
           fill
           size="sm"
           value={settings.metronomeMode}
           onChange={(mode) => setSettings({ metronomeMode: mode })}
-          options={METRONOME_OPTIONS}
+          options={metronomeOptions}
         />
         <SelectField
-          label="Відлік перед стартом"
+          label={t('settings.countIn')}
           value={String(settings.countInBars)}
-          labels={COUNT_IN_LABELS}
+          labels={countInLabels}
           onChange={(value) =>
             setSettings({ countInBars: Number(value) as 0 | 1 | 2 })
           }
         />
-        <PanelHint>
-          «Вимкнено» — відтворення стартує одразу. «Без звуку» глушить і
-          метроном, і відлік, лишаючи тільки цифри на полотні.
-        </PanelHint>
+        <PanelHint>{t('settings.countInHint')}</PanelHint>
       </PanelSection>
 
       <Separator />
 
-      <PanelSection title="Вигляд">
+      <PanelSection title={t('settings.appearance')}>
         <SliderField
-          label="Видно наперед"
+          label={t('settings.lookAhead')}
           min={1}
           max={8}
           step={0.5}
           value={settings.lookAheadSeconds}
           onChange={(v) => setSettings({ lookAheadSeconds: v })}
-          format={(v) => `${v} с`}
+          format={(v) => t('unit.sec', { value: v })}
         />
         <KeyboardRangePanel />
         <SelectField
-          label="Напрямок"
+          label={t('settings.direction')}
           value={settings.fallDirection}
-          labels={DIRECTION_LABELS}
+          labels={directionLabels}
           onChange={(value) =>
             setSettings({ fallDirection: value as 'down' | 'up' })
           }
         />
         <SelectField
-          label="Назви нот на блоках"
+          label={t('settings.noteLabels')}
           value={settings.noteLabels}
-          labels={NOTE_LABEL_LABELS}
+          labels={noteLabelLabels}
           onChange={(value) =>
             setSettings({
               noteLabels: value as 'off' | 'letters' | 'letters-octave',
@@ -214,13 +232,13 @@ export function SettingsPanel() {
         />
         <SwitchField
           id="show-chords"
-          label="Назви акордів над лінією удару"
+          label={t('settings.showChords')}
           checked={settings.showChords}
           onChange={(checked) => setSettings({ showChords: checked })}
         />
         <SwitchField
           id="show-legend"
-          label="Підказка про кольори на полотні"
+          label={t('settings.showLegend')}
           checked={settings.showLegend}
           onChange={(checked) => setSettings({ showLegend: checked })}
         />
@@ -228,28 +246,28 @@ export function SettingsPanel() {
 
       <Separator />
 
-      <PanelSection title="Практика">
+      <PanelSection title={t('settings.practice')}>
         <Segmented
           fill
           size="sm"
           value={settings.chordMode}
           onChange={(mode) => setSettings({ chordMode: mode })}
-          options={CHORD_OPTIONS}
+          options={chordOptions}
         />
         <PanelHint>
           {settings.chordMode === 'hold-all'
-            ? 'Усі ноти акорду мають бути затиснуті одночасно. Повторна нота вимагає відпустити клавішу й натиснути заново.'
-            : 'Ноти акорду зараховуються, якщо взяті протягом 150 мс, навіть якщо перша вже відпущена.'}
+            ? t('settings.chordHoldAllHint')
+            : t('settings.chordGraceHint')}
         </PanelHint>
         <SwitchField
           id="octave-tolerance"
-          label="Зараховувати ноту в іншій октаві"
+          label={t('settings.octaveTolerance')}
           checked={settings.octaveTolerance}
           onChange={(checked) => setSettings({ octaveTolerance: checked })}
         />
         <SwitchField
           id="scrub-audio"
-          label="Звук під час перемотки"
+          label={t('settings.scrubAudio')}
           checked={settings.scrubAudio}
           onChange={(checked) => setSettings({ scrubAudio: checked })}
         />

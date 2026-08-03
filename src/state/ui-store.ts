@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { Engine, type EngineSnapshot } from '../engine/engine.ts';
+import { setLanguage, t } from '../i18n/index.ts';
 import { applyOverrides, assignHands } from '../model/hand-split.ts';
 import { parseMidi } from '../model/parse-midi.ts';
 import { applyDeviceRange } from '../model/range-fit.ts';
@@ -106,6 +107,7 @@ export const useStore = create<UiState>((set, get) => ({
 
   boot: async () => {
     const settings = await db.loadSettings();
+    setLanguage(settings.language);
     const engine = getEngine();
     engine.applySettings(settings);
     await engine.init();
@@ -123,7 +125,7 @@ export const useStore = create<UiState>((set, get) => ({
       await db.saveSong(meta, buffer);
     }
     if (!buffer) {
-      set({ status: 'Не вдалося прочитати файл треку' });
+      set({ status: t('status.readFailed') });
       return;
     }
     const song = parseMidi(buffer, {
@@ -174,7 +176,7 @@ export const useStore = create<UiState>((set, get) => ({
   addFiles: async (files) => {
     const list = [...files].filter((f) => /\.midi?$/i.test(f.name));
     if (list.length === 0) {
-      set({ status: 'Підтримуються тільки .mid / .midi' });
+      set({ status: t('status.midiOnly') });
       return;
     }
     for (const file of list) {
@@ -196,7 +198,7 @@ export const useStore = create<UiState>((set, get) => ({
           buffer,
         );
       } catch {
-        set({ status: `Не вдалося розпарсити ${file.name}` });
+        set({ status: t('status.parseFailed', { name: file.name }) });
       }
     }
     set({ library: await db.listSongs(), status: null });
@@ -217,6 +219,7 @@ export const useStore = create<UiState>((set, get) => ({
   setSettings: (patch) => {
     const previous = get().settings;
     const settings = { ...previous, ...patch };
+    setLanguage(settings.language);
     const engine = getEngine();
     engine.applySettings(settings);
     void db.saveSettings(settings);

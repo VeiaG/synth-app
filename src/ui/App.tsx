@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { LoaderCircleIcon, TriangleAlertIcon } from 'lucide-react';
+import { useT } from '../i18n/useT.ts';
 import { useStore } from '../state/ui-store.ts';
 import { LibraryScreen } from './LibraryScreen.tsx';
 import { PlayerScreen } from './PlayerScreen.tsx';
 
 export function App() {
+  const t = useT();
   const screen = useStore((s) => s.screen);
   const snapshot = useStore((s) => s.snapshot);
   const boot = useStore((s) => s.boot);
@@ -18,7 +20,7 @@ export function App() {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 text-muted-foreground">
         <LoaderCircleIcon className="size-5 animate-spin" />
-        <span className="text-sm">Завантаження…</span>
+        <span className="text-sm">{t('app.loading')}</span>
       </div>
     );
   }
@@ -26,15 +28,10 @@ export function App() {
   return (
     <div className="flex h-full flex-col">
       {snapshot?.midiSupport === 'unsupported' && (
-        <Banner>
-          Web MIDI підтримують лише Chrome і Edge. Тут можна дивитись і слухати
-          трек, але підключити клавіатуру не вийде.
-        </Banner>
+        <Banner>{t('banner.midiUnsupported')}</Banner>
       )}
       {snapshot?.midiSupport === 'denied' && (
-        <Banner>
-          Браузер не дав доступ до MIDI. Дозволь його в налаштуваннях сайту.
-        </Banner>
+        <Banner>{t('banner.midiDenied')}</Banner>
       )}
       <div className="min-h-0 flex-1">
         {screen === 'library' ? <LibraryScreen /> : <PlayerScreen />}

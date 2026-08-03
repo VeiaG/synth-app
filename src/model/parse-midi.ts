@@ -97,7 +97,9 @@ export function parseMidi(
     const pitches = track.notes.map((n) => n.midi);
     rawTrackInfo.push({
       index: trackIndex,
-      name: track.name || `Доріжка ${trackIndex + 1}`,
+      // Порожню назву не вигадуємо тут: підпис залежить від мови, а він
+      // потрібен лише в UI — там і підставляється.
+      name: track.name,
       instrument: track.instrument.name || '—',
       channel: track.channel,
       program: track.instrument.number,
