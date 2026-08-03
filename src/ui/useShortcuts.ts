@@ -64,6 +64,9 @@ export function useShortcuts(enabled: boolean) {
               store.settings.metronomeMode === 'always' ? 'off' : 'always',
           });
           return;
+        case 'KeyN':
+          store.setSettings({ showStaff: !store.settings.showStaff });
+          return;
         case 'Digit1':
           engine.setHandsMode('both');
           return;

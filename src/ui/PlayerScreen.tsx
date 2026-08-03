@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { ChevronLeftIcon, KeyboardIcon } from 'lucide-react';
+import { ChevronLeftIcon, KeyboardIcon, Music4Icon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -12,6 +12,7 @@ import { getEngine, useStore } from '../state/ui-store.ts';
 import { Legend } from './Legend.tsx';
 import { Segmented } from './Segmented.tsx';
 import { ShortcutsDialog } from './ShortcutsDialog.tsx';
+import { StaffStrip } from './StaffStrip.tsx';
 import { Timeline } from './Timeline.tsx';
 import { HandsPanel } from './panels/HandsPanel.tsx';
 import { LoopPanel } from './panels/LoopPanel.tsx';
@@ -31,6 +32,7 @@ export function PlayerScreen() {
   const openPanel = useStore((s) => s.openPanel);
   const setOpenPanel = useStore((s) => s.setOpenPanel);
   const setShowShortcuts = useStore((s) => s.setShowShortcuts);
+  const setSettings = useStore((s) => s.setSettings);
   const goLibrary = useStore((s) => s.goLibrary);
   const setHandOverride = useStore((s) => s.setHandOverride);
   const toggleNoteHidden = useStore((s) => s.toggleNoteHidden);
@@ -137,6 +139,24 @@ export function PlayerScreen() {
           <TooltipTrigger
             render={
               <Button
+                variant={settings.showStaff ? 'secondary' : 'ghost'}
+                size="icon-sm"
+                aria-label={t('player.staff')}
+                aria-pressed={settings.showStaff}
+                onClick={() => setSettings({ showStaff: !settings.showStaff })}
+              >
+                <Music4Icon />
+              </Button>
+            }
+          />
+          <TooltipContent>
+            {t('player.staff')} <Kbd>N</Kbd>
+          </TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
                 variant="ghost"
                 size="icon-sm"
                 aria-label={t('player.shortcuts')}
@@ -151,6 +171,8 @@ export function PlayerScreen() {
           </TooltipContent>
         </Tooltip>
       </header>
+
+      {settings.showStaff && <StaffStrip />}
 
       <div className="relative min-h-0 flex-1">
         <canvas

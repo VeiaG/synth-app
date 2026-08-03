@@ -242,6 +242,13 @@ export function SettingsPanel() {
           checked={settings.showLegend}
           onChange={(checked) => setSettings({ showLegend: checked })}
         />
+        <SwitchField
+          id="show-staff"
+          label={t('settings.showStaff')}
+          checked={settings.showStaff}
+          onChange={(checked) => setSettings({ showStaff: checked })}
+        />
+        <PanelHint>{t('settings.showStaffHint')}</PanelHint>
       </PanelSection>
 
       <Separator />

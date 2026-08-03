@@ -38,6 +38,8 @@ export const uk: Record<TranslationKey, Entry> = {
   'player.samples': 'Семпли {percent}%',
   'player.midiNotConnected': 'MIDI не підключено',
   'player.shortcuts': 'Гарячі клавіші',
+  'player.staff': 'Нотний стан',
+  'staff.loading': 'Завантаження нотації…',
 
   // --- Легенда на полотні ---
   'legend.hide': 'Сховати підказку (можна повернути в Налаштуваннях)',
@@ -245,6 +247,9 @@ export const uk: Record<TranslationKey, Entry> = {
   'settings.noteLabelsOctave': 'букви з октавою',
   'settings.showChords': 'Назви акордів над лінією удару',
   'settings.showLegend': 'Підказка про кольори на полотні',
+  'settings.showStaff': 'Нотний стан над полотном',
+  'settings.showStaffHint':
+    'Тривалості квантуються в шістнадцяті, тож нотація живо зіграного MIDI — наближення до того, як це записано, а не копія.',
   'settings.practice': 'Практика',
   'settings.chordHoldAll': 'Акорд весь разом',
   'settings.chordGrace': 'Можна арпеджо',
@@ -285,6 +290,7 @@ export const uk: Record<TranslationKey, Entry> = {
   'shortcuts.shrinkLoop': 'Звузити луп',
   'shortcuts.expandLoop': 'Розширити луп',
   'shortcuts.metronome': 'Метроном',
+  'shortcuts.staff': 'Нотний стан',
   'shortcuts.closePanel': 'Закрити панель',
   'shortcuts.thisHelp': 'Ця довідка',
 

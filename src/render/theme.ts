@@ -20,6 +20,9 @@ export const theme = {
   text: '#e8eaf0',
   textDim: 'rgba(232,234,240,0.6)',
   waiting: '#ffb454',
+  staffLine: 'rgba(232,234,240,0.42)',
+  staffRest: 'rgba(232,234,240,0.5)',
+  staffPlayhead: 'rgba(255,255,255,0.7)',
 } as const;
 
 export function handColor(hand: 'left' | 'right', dim = false): string {

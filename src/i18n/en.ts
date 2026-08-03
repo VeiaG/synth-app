@@ -50,6 +50,8 @@ export const en = {
   'player.samples': 'Samples {percent}%',
   'player.midiNotConnected': 'MIDI not connected',
   'player.shortcuts': 'Keyboard shortcuts',
+  'player.staff': 'Sheet music',
+  'staff.loading': 'Loading notation…',
 
   // --- Легенда на полотні ---
   'legend.hide': 'Hide the legend (you can bring it back in Settings)',
@@ -245,6 +247,9 @@ export const en = {
   'settings.noteLabelsOctave': 'letters with octave',
   'settings.showChords': 'Chord names above the hit line',
   'settings.showLegend': 'Colour legend on the canvas',
+  'settings.showStaff': 'Sheet music above the canvas',
+  'settings.showStaffHint':
+    'Durations are quantised to sixteenths, so notation of a live-played MIDI is an approximation of what is written, not a copy of it.',
   'settings.practice': 'Practice',
   'settings.chordHoldAll': 'Whole chord at once',
   'settings.chordGrace': 'Arpeggio allowed',
@@ -285,6 +290,7 @@ export const en = {
   'shortcuts.shrinkLoop': 'Shrink the loop',
   'shortcuts.expandLoop': 'Expand the loop',
   'shortcuts.metronome': 'Metronome',
+  'shortcuts.staff': 'Sheet music',
   'shortcuts.closePanel': 'Close panel',
   'shortcuts.thisHelp': 'This help',
 

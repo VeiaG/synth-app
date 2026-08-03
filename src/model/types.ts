@@ -142,6 +142,8 @@ export interface AppSettings {
   noteLabels: 'off' | 'letters' | 'letters-octave';
   showChords: boolean;
   showLegend: boolean;
+  /** Нотний стан смугою над полотном. Вантажить VexFlow окремим чанком. */
+  showStaff: boolean;
   fallDirection: 'down' | 'up';
   octaveTolerance: boolean;
   /** `hold-all` — акорд треба затиснути весь одночасно; `grace` — можна арпеджо. */
@@ -169,6 +171,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   noteLabels: 'off',
   showChords: true,
   showLegend: true,
+  showStaff: false,
   fallDirection: 'down',
   octaveTolerance: false,
   chordMode: 'hold-all',
