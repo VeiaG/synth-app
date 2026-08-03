@@ -65,6 +65,8 @@ export interface UiState {
   /** Візуальний курсор під час перетягування. Справжній seek — на pointerup. */
   scrubPreviewTick: number | null;
   openPanel: 'hands' | 'settings' | 'loop' | 'tracks' | null;
+  /** Довідка по гарячих клавішах (клавіша «?»). */
+  showShortcuts: boolean;
   status: string | null;
 
   boot: () => Promise<void>;
@@ -75,6 +77,7 @@ export interface UiState {
   setSettings: (patch: Partial<AppSettings>) => void;
   setScrubPreview: (tick: number | null) => void;
   setOpenPanel: (panel: UiState['openPanel']) => void;
+  setShowShortcuts: (show: boolean) => void;
   setTrackRole: (trackIndex: number, role: TrackRole) => void;
   setHandOverride: (ids: NoteId[], hand: Hand | 'swap' | 'auto') => void;
   toggleNoteHidden: (id: NoteId) => void;
@@ -98,6 +101,7 @@ export const useStore = create<UiState>((set, get) => ({
   trackRoles: {},
   scrubPreviewTick: null,
   openPanel: null,
+  showShortcuts: false,
   status: null,
 
   boot: async () => {
@@ -233,6 +237,8 @@ export const useStore = create<UiState>((set, get) => ({
   setScrubPreview: (tick) => set({ scrubPreviewTick: tick }),
 
   setOpenPanel: (panel) => set({ openPanel: panel }),
+
+  setShowShortcuts: (show) => set({ showShortcuts: show }),
 
   setHandOverride: (ids, hand) => {
     const { song, overrides } = get();

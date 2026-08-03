@@ -222,7 +222,7 @@ export function Timeline() {
   return (
     <canvas
       ref={canvasRef}
-      className="timeline"
+      className="block w-full shrink-0 cursor-pointer touch-none border-y bg-card"
       style={{ height: HEIGHT }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

@@ -1,16 +1,25 @@
+import { DrumIcon, PlayIcon, SlidersHorizontalIcon, SquareIcon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { pitchName } from '../../model/chords.ts';
 import { describeRole } from '../../model/track-roles.ts';
 import type { TrackInfo, TrackRole } from '../../model/types.ts';
 import { getEngine, useStore } from '../../state/ui-store.ts';
+import { Segmented } from '../Segmented.tsx';
+import { Panel, PanelHint, PanelSection, PanelWarning } from './Panel.tsx';
 
-const ROLES: TrackRole[] = ['auto', 'left', 'right', 'backing', 'off'];
-const SHORT: Record<TrackRole, string> = {
-  auto: 'Граю',
-  left: 'Ліва',
-  right: 'Права',
-  backing: 'Фон',
-  off: 'Вимк.',
-};
+const ROLE_OPTIONS = [
+  { value: 'auto', label: 'Граю' },
+  { value: 'left', label: 'Ліва' },
+  { value: 'right', label: 'Права' },
+  { value: 'backing', label: 'Фон' },
+  { value: 'off', label: 'Вимк.' },
+] as const satisfies readonly { value: TrackRole; label: string }[];
+
+const ROLE_OPTIONS_WITH_HINTS = ROLE_OPTIONS.map((option) => ({
+  ...option,
+  title: describeRole(option.value),
+}));
 
 /**
  * Вибір доріжок. Реальні файли — це 20 доріжок із басом, саксом і ударними;
@@ -32,72 +41,87 @@ export function TracksPanel() {
   ).length;
 
   return (
-    <aside className="panel">
-      <h2>Доріжки файлу</h2>
-      <p className="hint">
-        «Граю» — партія, яку відпрацьовуєш (руки визначить алгоритм).
-        «Ліва»/«Права» — коли доріжка і є рука. «Фон» — звучить, але грати не
-        треба. Натисни ▶, щоб послухати доріжку окремо.
-      </p>
-      {playedCount === 0 && (
-        <p className="warn">
-          Жодної доріжки не вибрано для гри — на полотні буде порожньо.
-        </p>
-      )}
+    <Panel
+      title="Доріжки файлу"
+      icon={<SlidersHorizontalIcon className="size-4" />}
+    >
+      <PanelSection>
+        <PanelHint>
+          «Граю» — партія, яку відпрацьовуєш (руки визначить алгоритм).
+          «Ліва»/«Права» — коли доріжка і є рука. «Фон» — звучить, але грати не
+          треба. Натисни ▶, щоб послухати доріжку окремо.
+        </PanelHint>
+        {playedCount === 0 && (
+          <PanelWarning>
+            Жодної доріжки не вибрано для гри — на полотні буде порожньо.
+          </PanelWarning>
+        )}
+      </PanelSection>
 
-      <ul className="track-list">
-        {tracks.map((track) => (
-          <li key={track.index} className={previewing === track.index ? 'previewing' : ''}>
-            <div className="track-head">
-              <button
-                className="icon-btn"
-                title={
-                  previewing === track.index
-                    ? 'Зупинити'
-                    : 'Послухати цю доріжку окремо'
-                }
-                onClick={() =>
-                  previewing === track.index
-                    ? engine.stopPreview()
-                    : engine.previewTrack(track.index)
-                }
-              >
-                {previewing === track.index ? '⏹' : '▶'}
-              </button>
-              <span className="track-name">{trackLabel(track)}</span>
-            </div>
-            <div className="mono dim track-meta">
-              {track.noteCount} нот · {pitchName(track.minPitch, true)}–
-              {pitchName(track.maxPitch, true)} · кан. {track.channel + 1}
-            </div>
-            {track.isDrum ? (
-              <span className="dim">
-                Ударні — фортепіанний семплер їх не відтворює
-              </span>
-            ) : (
-              <div className="segmented tiny-seg">
-                {ROLES.map((role) => (
-                  <button
-                    key={role}
-                    className={
-                      (trackRoles[track.index] ?? 'off') === role ? 'active' : ''
-                    }
-                    title={describeRole(role)}
-                    onClick={() => setTrackRole(track.index, role)}
-                  >
-                    {SHORT[role]}
-                  </button>
-                ))}
+      <ul className="flex flex-col gap-2">
+        {tracks.map((track) => {
+          const isPreviewing = previewing === track.index;
+          return (
+            <li
+              key={track.index}
+              className={cn(
+                'flex flex-col gap-2.5 rounded-xl border bg-muted/20 p-3 transition-colors',
+                isPreviewing && 'border-warning/50 bg-warning/5',
+              )}
+            >
+              <div className="flex items-center gap-2.5">
+                <Button
+                  variant={isPreviewing ? 'default' : 'outline'}
+                  size="icon-sm"
+                  aria-label={
+                    isPreviewing
+                      ? 'Зупинити'
+                      : 'Послухати цю доріжку окремо'
+                  }
+                  title={
+                    isPreviewing ? 'Зупинити' : 'Послухати цю доріжку окремо'
+                  }
+                  onClick={() =>
+                    isPreviewing
+                      ? engine.stopPreview()
+                      : engine.previewTrack(track.index)
+                  }
+                >
+                  {isPreviewing ? <SquareIcon /> : <PlayIcon />}
+                </Button>
+                <span className="flex-1 truncate text-sm font-medium">
+                  {trackLabel(track)}
+                </span>
               </div>
-            )}
-          </li>
-        ))}
+
+              <div className="mono pl-10 text-muted-foreground">
+                {track.noteCount} нот · {pitchName(track.minPitch, true)}–
+                {pitchName(track.maxPitch, true)} · кан. {track.channel + 1}
+              </div>
+
+              {track.isDrum ? (
+                <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <DrumIcon className="size-3.5 shrink-0" />
+                  Ударні — фортепіанний семплер їх не відтворює
+                </p>
+              ) : (
+                <Segmented
+                  fill
+                  size="sm"
+                  value={trackRoles[track.index] ?? 'off'}
+                  onChange={(role) => setTrackRole(track.index, role)}
+                  options={ROLE_OPTIONS_WITH_HINTS}
+                />
+              )}
+            </li>
+          );
+        })}
       </ul>
 
       {empty > 0 && (
-        <p className="dim">Ще {empty} порожніх доріжок — приховані.</p>
+        <PanelHint>Ще {empty} порожніх доріжок — приховані.</PanelHint>
       )}
-    </aside>
+    </Panel>
   );
 }
 

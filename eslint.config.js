@@ -19,4 +19,12 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    // Компоненти shadcn генеруються CLI і поруч із компонентом експортують
+    // cva-варіанти — переписувати їх під react-refresh немає сенсу.
+    files: ['src/components/ui/**/*.{ts,tsx}'],
+    rules: {
+      'react-refresh/only-export-components': 'off',
+    },
+  },
 ])
