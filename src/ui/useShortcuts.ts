@@ -18,9 +18,24 @@ export function useShortcuts(enabled: boolean) {
       ) {
         return;
       }
+      // Поки відкрита модалка, шорткати мовчать: Space має натиснути кнопку
+      // в діалозі, а не запустити відтворення за спиною.
+      if (
+        target?.closest(
+          '[data-slot="dialog-content"], [data-slot="alert-dialog-content"]',
+        )
+      ) {
+        return;
+      }
       const engine = getEngine();
       const store = useStore.getState();
       const step = 0.05;
+
+      if (e.key === '?') {
+        e.preventDefault();
+        store.setShowShortcuts(!store.showShortcuts);
+        return;
+      }
 
       switch (e.code) {
         case 'Space':

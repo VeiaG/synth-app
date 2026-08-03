@@ -1,5 +1,38 @@
 import { useRef, useState } from 'react';
+import {
+  DownloadIcon,
+  FileMusicIcon,
+  PianoIcon,
+  PlusIcon,
+  SearchIcon,
+  TrashIcon,
+  UploadIcon,
+} from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button, buttonVariants } from '@/components/ui/button';
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty';
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from '@/components/ui/input-group';
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemMedia,
+  ItemTitle,
+} from '@/components/ui/item';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { cn } from '@/lib/utils';
 import { useStore } from '../state/ui-store.ts';
+import { ConfirmDialog } from './ConfirmDialog.tsx';
 import { exportLibrary, importLibrary } from '../storage/db.ts';
 
 export function LibraryScreen() {
@@ -17,16 +50,27 @@ export function LibraryScreen() {
   );
 
   return (
-    <div className="library">
-      <header className="topbar">
-        <strong>Piano Practice</strong>
-        <span className="spacer" />
-        <input
-          placeholder="Пошук"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-        <button onClick={() => fileRef.current?.click()}>Додати .mid</button>
+    <div className="flex h-full flex-col">
+      <header className="flex h-14 shrink-0 items-center gap-3 border-b bg-card px-4">
+        <PianoIcon className="size-5 text-muted-foreground" />
+        <strong className="font-heading text-base font-semibold">
+          Piano Practice
+        </strong>
+        <div className="flex-1" />
+        <InputGroup className="w-56">
+          <InputGroupAddon>
+            <SearchIcon />
+          </InputGroupAddon>
+          <InputGroupInput
+            placeholder="Пошук"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </InputGroup>
+        <Button onClick={() => fileRef.current?.click()}>
+          <PlusIcon />
+          Додати .mid
+        </Button>
         <input
           ref={fileRef}
           type="file"
@@ -40,49 +84,107 @@ export function LibraryScreen() {
         />
       </header>
 
-      <div
-        className={`dropzone ${dragOver ? 'over' : ''}`}
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDragOver(true);
-        }}
-        onDragLeave={() => setDragOver(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDragOver(false);
-          void addFiles(e.dataTransfer.files);
-        }}
-      >
-        Перетягни сюди .mid файли
-      </div>
-
-      {status && <p className="warn">{status}</p>}
-
-      <ul className="song-list">
-        {filtered.map((song) => (
-          <li key={song.id}>
-            <button className="song" onClick={() => void openSong(song.id)}>
-              <span className="song-title">{song.title}</span>
-              <span className="dim mono">
-                {formatDuration(song.durationSec)}
-                {song.source === 'builtin' ? ' · демо' : ''}
-              </span>
-            </button>
-            {song.source === 'upload' && (
-              <button
-                className="link danger"
-                onClick={() => void removeSong(song.id)}
-              >
-                ✕
-              </button>
+      <ScrollArea className="min-h-0 flex-1">
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4">
+          <div
+            className={cn(
+              'rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground transition-colors',
+              dragOver && 'border-ring bg-ring/5 text-foreground',
             )}
-          </li>
-        ))}
-        {filtered.length === 0 && <li className="dim">Нічого не знайдено</li>}
-      </ul>
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragOver(true);
+            }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragOver(false);
+              void addFiles(e.dataTransfer.files);
+            }}
+          >
+            <UploadIcon className="mx-auto mb-2 size-5" />
+            Перетягни сюди .mid файли
+          </div>
 
-      <footer className="library-footer">
-        <button
+          {status && (
+            <p className="rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning">
+              {status}
+            </p>
+          )}
+
+          {filtered.length === 0 ? (
+            <Empty className="border py-12">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <FileMusicIcon />
+                </EmptyMedia>
+                <EmptyTitle>Нічого не знайдено</EmptyTitle>
+                <EmptyDescription>
+                  {library.length === 0
+                    ? 'Бібліотека порожня — додай перший .mid файл.'
+                    : 'Спробуй інший запит або скинь пошук.'}
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          ) : (
+            <ul className="flex flex-col gap-1">
+              {filtered.map((song) => (
+                <li key={song.id}>
+                  <Item
+                    variant="outline"
+                    className="group relative border-transparent hover:bg-muted/60"
+                  >
+                    <ItemMedia variant="icon">
+                      <FileMusicIcon className="text-muted-foreground" />
+                    </ItemMedia>
+                    <ItemContent>
+                      <ItemTitle>
+                        <button
+                          className="text-left outline-none after:absolute after:inset-0 focus-visible:underline"
+                          onClick={() => void openSong(song.id)}
+                        >
+                          {song.title}
+                        </button>
+                      </ItemTitle>
+                    </ItemContent>
+                    <ItemActions className="relative z-10">
+                      <span className="mono text-muted-foreground">
+                        {formatDuration(song.durationSec)}
+                      </span>
+                      {song.source === 'builtin' && (
+                        <Badge variant="secondary">демо</Badge>
+                      )}
+                      {song.source === 'upload' && (
+                        <ConfirmDialog
+                          title="Видалити трек?"
+                          description={`«${song.title}» зникне з бібліотеки разом із розділенням рук і збереженими секціями. Файл доведеться завантажити заново.`}
+                          confirmLabel="Видалити"
+                          onConfirm={() => void removeSong(song.id)}
+                          trigger={
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label={`Видалити ${song.title}`}
+                              className="text-muted-foreground opacity-0 hover:text-destructive group-hover:opacity-100 focus-visible:opacity-100"
+                            >
+                              <TrashIcon />
+                            </Button>
+                          }
+                        />
+                      )}
+                    </ItemActions>
+                  </Item>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </ScrollArea>
+
+      <footer className="flex shrink-0 items-center gap-2 border-t bg-card px-4 py-3">
+        <Button
+          variant="outline"
+          size="sm"
           onClick={async () => {
             const json = await exportLibrary();
             const url = URL.createObjectURL(
@@ -95,9 +197,17 @@ export function LibraryScreen() {
             URL.revokeObjectURL(url);
           }}
         >
+          <DownloadIcon />
           Експорт бібліотеки
-        </button>
-        <label className="link">
+        </Button>
+        {/* Файловий інпут вимагає саме <label>, тому тут стилі, а не <Button>. */}
+        <label
+          className={cn(
+            buttonVariants({ variant: 'ghost', size: 'sm' }),
+            'cursor-pointer',
+          )}
+        >
+          <UploadIcon />
           Імпорт
           <input
             type="file"

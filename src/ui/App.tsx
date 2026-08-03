@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { LoaderCircleIcon, TriangleAlertIcon } from 'lucide-react';
 import { useStore } from '../state/ui-store.ts';
 import { LibraryScreen } from './LibraryScreen.tsx';
 import { PlayerScreen } from './PlayerScreen.tsx';
@@ -13,22 +14,40 @@ export function App() {
     void boot().then(() => setBooted(true));
   }, [boot]);
 
-  if (!booted) return <div className="splash">Завантаження…</div>;
+  if (!booted) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-3 text-muted-foreground">
+        <LoaderCircleIcon className="size-5 animate-spin" />
+        <span className="text-sm">Завантаження…</span>
+      </div>
+    );
+  }
 
   return (
-    <>
+    <div className="flex h-full flex-col">
       {snapshot?.midiSupport === 'unsupported' && (
-        <div className="banner">
+        <Banner>
           Web MIDI підтримують лише Chrome і Edge. Тут можна дивитись і слухати
           трек, але підключити клавіатуру не вийде.
-        </div>
+        </Banner>
       )}
       {snapshot?.midiSupport === 'denied' && (
-        <div className="banner">
+        <Banner>
           Браузер не дав доступ до MIDI. Дозволь його в налаштуваннях сайту.
-        </div>
+        </Banner>
       )}
-      {screen === 'library' ? <LibraryScreen /> : <PlayerScreen />}
-    </>
+      <div className="min-h-0 flex-1">
+        {screen === 'library' ? <LibraryScreen /> : <PlayerScreen />}
+      </div>
+    </div>
+  );
+}
+
+function Banner({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex shrink-0 items-center gap-2 border-b border-warning/25 bg-warning/10 px-4 py-2 text-xs text-warning">
+      <TriangleAlertIcon className="size-4 shrink-0" />
+      <span className="leading-relaxed">{children}</span>
+    </div>
   );
 }

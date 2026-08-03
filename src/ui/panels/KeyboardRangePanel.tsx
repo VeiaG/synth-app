@@ -1,22 +1,29 @@
 import { useEffect, useState } from 'react';
+import { KeyboardIcon, TrashIcon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { pitchName } from '../../model/chords.ts';
 import { countOutOfRange } from '../../model/range-fit.ts';
 import type { AppSettings } from '../../model/types.ts';
 import { getEngine, useStore } from '../../state/ui-store.ts';
+import { Segmented } from '../Segmented.tsx';
+import { PanelHint, PanelSection, PanelWarning } from './Panel.tsx';
 
 type Step = 'idle' | 'lowest' | 'highest';
 
-const RANGE_LABELS: Record<AppSettings['keyboardRange'], string> = {
-  song: 'Під трек',
-  device: 'Мій інструмент',
-  full: 'Усі 88',
-};
+const RANGE_OPTIONS = [
+  { value: 'song', label: 'Під трек' },
+  { value: 'device', label: 'Мій інструмент' },
+  { value: 'full', label: 'Усі 88' },
+] as const satisfies readonly {
+  value: AppSettings['keyboardRange'];
+  label: string;
+}[];
 
-const OUT_OF_RANGE_LABELS = {
-  backing: 'Грає програма',
-  fold: 'Перенести в октаву',
-  keep: 'Лишити як є',
-} as const;
+const OUT_OF_RANGE_OPTIONS = [
+  { value: 'backing', label: 'Грає програма' },
+  { value: 'fold', label: 'Перенести в октаву' },
+  { value: 'keep', label: 'Лишити як є' },
+] as const;
 
 /** Що робити з нотами, яких на інструменті фізично немає. */
 function OutOfRangeControl() {
@@ -27,44 +34,41 @@ function OutOfRangeControl() {
   const affected = song ? countOutOfRange(song.notes) : 0;
 
   return (
-    <>
-      <h3>Ноти поза діапазоном</h3>
-      <p className="dim">
+    <PanelSection title="Ноти поза діапазоном">
+      <PanelHint>
         {affected === 0
           ? 'Уся партія влазить у твій інструмент.'
           : `${affected} нот партії не влазить у твій діапазон.`}
-      </p>
-      <div className="segmented">
-        {(['backing', 'fold', 'keep'] as const).map((mode) => (
-          <button
-            key={mode}
-            className={settings.outOfRange === mode ? 'active' : ''}
-            onClick={() => setSettings({ outOfRange: mode })}
-          >
-            {OUT_OF_RANGE_LABELS[mode]}
-          </button>
-        ))}
-      </div>
-      <p className="dim">
+      </PanelHint>
+      <Segmented
+        fill
+        size="sm"
+        value={settings.outOfRange}
+        onChange={(mode) => setSettings({ outOfRange: mode })}
+        options={OUT_OF_RANGE_OPTIONS}
+      />
+      <PanelHint>
         {settings.outOfRange === 'backing' &&
           'Такі ноти звучать, але грати їх не треба — музика лишається цілою.'}
         {settings.outOfRange === 'fold' &&
           'Ноти переносяться на октаву вгору чи вниз: граєш усе сам, тональність та сама, змінюється регістр.'}
         {settings.outOfRange === 'keep' &&
           'Ноти лишаються як у файлі. Чекати на них програма все одно не буде — інакше це глухий кут.'}
-      </p>
+      </PanelHint>
       {settings.outOfRange === 'keep' &&
         settings.keyboardRange === 'device' &&
         affected > 0 && (
-          <p className="warn">
-            При клавіатурі «Мій інструмент» цих нот не буде видно взагалі —
-            для них немає клавіші на екрані.
-          </p>
+          <PanelWarning>
+            При клавіатурі «Мій інструмент» цих нот не буде видно взагалі — для
+            них немає клавіші на екрані.
+          </PanelWarning>
         )}
       {engine.practice.reachable === null && (
-        <p className="warn">Діапазон ще не застосовано — перевідкрий трек.</p>
+        <PanelWarning>
+          Діапазон ще не застосовано — перевідкрий трек.
+        </PanelWarning>
       )}
-    </>
+    </PanelSection>
   );
 }
 
@@ -119,71 +123,76 @@ export function KeyboardRangePanel() {
 
   return (
     <>
-      <h3>Клавіатура на екрані</h3>
-      <div className="segmented">
-        {(['song', 'device', 'full'] as const).map((mode) => (
-          <button
-            key={mode}
-            className={settings.keyboardRange === mode ? 'active' : ''}
-            disabled={mode === 'device' && !settings.deviceRange}
-            onClick={() => setSettings({ keyboardRange: mode })}
-            title={
-              mode === 'device' && !settings.deviceRange
+      <PanelSection title="Клавіатура на екрані">
+        <Segmented
+          fill
+          size="sm"
+          value={settings.keyboardRange}
+          onChange={(mode) => setSettings({ keyboardRange: mode })}
+          options={RANGE_OPTIONS.map((option) => ({
+            ...option,
+            disabled: option.value === 'device' && !settings.deviceRange,
+            title:
+              option.value === 'device' && !settings.deviceRange
                 ? 'Спершу відкалібруй діапазон'
-                : undefined
-            }
-          >
-            {RANGE_LABELS[mode]}
-          </button>
-        ))}
-      </div>
-      <p className="dim">
-        {settings.keyboardRange === 'song' &&
-          'Показує лише октави, задіяні в треку. Клавіші ширші, але діапазон стрибає від треку до треку.'}
-        {settings.keyboardRange === 'device' &&
-          settings.deviceRange &&
-          `Твій інструмент: ${describe(settings.deviceRange)}`}
-        {settings.keyboardRange === 'full' &&
-          'Повний рояль A0–C8, 88 клавіш. Діапазон однаковий завжди.'}
-      </p>
+                : undefined,
+          }))}
+        />
+        <PanelHint>
+          {settings.keyboardRange === 'song' &&
+            'Показує лише октави, задіяні в треку. Клавіші ширші, але діапазон стрибає від треку до треку.'}
+          {settings.keyboardRange === 'device' &&
+            settings.deviceRange &&
+            `Твій інструмент: ${describe(settings.deviceRange)}`}
+          {settings.keyboardRange === 'full' &&
+            'Повний рояль A0–C8, 88 клавіш. Діапазон однаковий завжди.'}
+        </PanelHint>
 
-      {step === 'idle' ? (
-        <button onClick={() => setStep('lowest')}>
-          {settings.deviceRange
-            ? 'Відкалібрувати заново'
-            : 'Відкалібрувати під мою клавіатуру'}
-        </button>
-      ) : (
-        <div className="calibrate">
-          <strong>
-            {step === 'lowest'
-              ? 'Натисни найнижчу клавішу на своєму інструменті'
-              : 'Тепер найвищу'}
-          </strong>
-          {lowest !== null && (
-            <span className="mono dim">Найнижча: {pitchName(lowest, true)}</span>
-          )}
-          <button
-            className="link"
-            onClick={() => {
-              setStep('idle');
-              setLowest(null);
-            }}
-          >
-            Скасувати
-          </button>
-        </div>
-      )}
-      {step !== 'idle' && !getEngine().midi.activeDeviceId && (
-        <p className="warn">
-          MIDI-пристрій не вибрано — калібрування не побачить натискань.
-        </p>
-      )}
+        {step === 'idle' ? (
+          <Button variant="outline" size="sm" onClick={() => setStep('lowest')}>
+            <KeyboardIcon />
+            {settings.deviceRange
+              ? 'Відкалібрувати заново'
+              : 'Відкалібрувати під мою клавіатуру'}
+          </Button>
+        ) : (
+          <div className="flex flex-col items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3">
+            <strong className="text-sm font-medium text-warning">
+              {step === 'lowest'
+                ? 'Натисни найнижчу клавішу на своєму інструменті'
+                : 'Тепер найвищу'}
+            </strong>
+            {lowest !== null && (
+              <span className="mono text-muted-foreground">
+                Найнижча: {pitchName(lowest, true)}
+              </span>
+            )}
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={() => {
+                setStep('idle');
+                setLowest(null);
+              }}
+            >
+              Скасувати
+            </Button>
+          </div>
+        )}
+        {step !== 'idle' && !getEngine().midi.activeDeviceId && (
+          <PanelWarning>
+            MIDI-пристрій не вибрано — калібрування не побачить натискань.
+          </PanelWarning>
+        )}
+      </PanelSection>
+
       {settings.deviceRange && <OutOfRangeControl />}
 
       {settings.deviceRange && (
-        <button
-          className="link danger"
+        <Button
+          variant="ghost"
+          size="xs"
+          className="self-start text-muted-foreground hover:text-destructive"
           onClick={() =>
             setSettings({
               deviceRange: null,
@@ -194,8 +203,9 @@ export function KeyboardRangePanel() {
             })
           }
         >
+          <TrashIcon />
           Забути діапазон інструмента
-        </button>
+        </Button>
       )}
     </>
   );

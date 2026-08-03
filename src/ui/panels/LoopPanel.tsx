@@ -1,5 +1,16 @@
 import { useState } from 'react';
+import { PlusIcon, RepeatIcon, XIcon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { ButtonGroup } from '@/components/ui/button-group';
+import { Field, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Kbd } from '@/components/ui/kbd';
+import { Separator } from '@/components/ui/separator';
+import { Switch } from '@/components/ui/switch';
 import { getEngine, useStore } from '../../state/ui-store.ts';
+import { ConfirmDialog } from '../ConfirmDialog.tsx';
+import { SliderField } from '../SliderField.tsx';
+import { Panel, PanelHint, PanelSection } from './Panel.tsx';
 
 /** Спосіб №4: іноді ти просто знаєш, що проблема в тактах 17–24. */
 export function LoopPanel() {
@@ -35,102 +46,161 @@ export function LoopPanel() {
   };
 
   return (
-    <aside className="panel">
-      <h2>Луп</h2>
-      <p className="hint">
-        Найшвидше — протягнути по таймлайну, як виділяють текст. Або{' '}
-        <kbd>Shift</kbd>+<kbd>L</kbd> — залупити поточний такт,{' '}
-        <kbd>Shift</kbd>+<kbd>←</kbd>/<kbd>→</kbd> — розширити.
-      </p>
+    <Panel title="Луп" icon={<RepeatIcon className="size-4" />}>
+      <PanelSection>
+        <PanelHint>
+          Найшвидше — протягнути по таймлайну, як виділяють текст. Або{' '}
+          <Kbd>Shift</Kbd>+<Kbd>L</Kbd> — залупити поточний такт,{' '}
+          <Kbd>Shift</Kbd>+<Kbd>←</Kbd>/<Kbd>→</Kbd> — розширити.
+        </PanelHint>
 
-      <div className="field-row">
-        <label>
-          Такт від
-          <input value={from} onChange={(e) => setFrom(e.target.value)} />
-        </label>
-        <label>
-          до
-          <input value={to} onChange={(e) => setTo(e.target.value)} />
-        </label>
-        <button onClick={apply}>Залупити</button>
-      </div>
+        <div className="flex items-end gap-2">
+          <Field className="w-20">
+            <FieldLabel className="text-xs text-muted-foreground">
+              Такт від
+            </FieldLabel>
+            <Input
+              inputMode="numeric"
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+            />
+          </Field>
+          <Field className="w-20">
+            <FieldLabel className="text-xs text-muted-foreground">до</FieldLabel>
+            <Input
+              inputMode="numeric"
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+            />
+          </Field>
+          <Button className="flex-1" onClick={apply}>
+            Залупити
+          </Button>
+        </div>
 
-      <div className="field-row">
-        <button onClick={() => engine.toggleLoop()}>
-          {snapshot?.loopEnabled ? 'Вимкнути' : 'Увімкнути'}
-        </button>
-        <button onClick={() => engine.setLoop(null)}>Зняти луп</button>
-      </div>
+        <ButtonGroup className="w-full">
+          <Button
+            variant="outline"
+            className="flex-1"
+            onClick={() => engine.toggleLoop()}
+          >
+            {snapshot?.loopEnabled ? 'Вимкнути' : 'Увімкнути'}
+          </Button>
+          <Button
+            variant="outline"
+            className="flex-1"
+            onClick={() => engine.setLoop(null)}
+          >
+            Зняти луп
+          </Button>
+        </ButtonGroup>
+      </PanelSection>
 
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={settings.loopAutoSpeedUp}
-          onChange={(e) => setSettings({ loopAutoSpeedUp: e.target.checked })}
-        />
-        Прискорювати на 5% після{' '}
-        <input
-          className="tiny"
-          type="number"
-          min={1}
-          max={10}
-          value={settings.loopSpeedUpAfter}
-          onChange={(e) =>
-            setSettings({ loopSpeedUpAfter: Number(e.target.value) || 1 })
-          }
-        />{' '}
-        чистих проходів
-      </label>
+      <Separator />
 
-      <label className="check">
-        Пауза між проходами
-        <input
-          type="range"
+      <PanelSection title="Поведінка">
+        <Field orientation="horizontal">
+          <Switch
+            id="loop-speedup"
+            checked={settings.loopAutoSpeedUp}
+            onCheckedChange={(checked) =>
+              setSettings({ loopAutoSpeedUp: checked })
+            }
+          />
+          <FieldLabel htmlFor="loop-speedup" className="text-xs font-normal">
+            Прискорювати на 5% після чистих проходів
+          </FieldLabel>
+        </Field>
+
+        <Field orientation="horizontal" className="justify-between">
+          <FieldLabel className="text-xs font-normal text-muted-foreground">
+            Чистих проходів до прискорення
+          </FieldLabel>
+          <Input
+            className="w-16 text-center"
+            type="number"
+            min={1}
+            max={10}
+            disabled={!settings.loopAutoSpeedUp}
+            value={settings.loopSpeedUpAfter}
+            onChange={(e) =>
+              setSettings({ loopSpeedUpAfter: Number(e.target.value) || 1 })
+            }
+          />
+        </Field>
+
+        <SliderField
+          label="Пауза між проходами"
           min={0}
           max={2}
           step={0.25}
           value={settings.loopPauseSec}
-          onChange={(e) => setSettings({ loopPauseSec: Number(e.target.value) })}
+          onChange={(v) => setSettings({ loopPauseSec: v })}
+          format={(v) => `${v.toFixed(2)} с`}
         />
-        <span className="mono">{settings.loopPauseSec.toFixed(2)} с</span>
-      </label>
+      </PanelSection>
 
-      <h3>Секції</h3>
-      <div className="field-row">
-        <input
-          placeholder="Назва секції"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-        <button
-          disabled={!snapshot?.loop}
-          onClick={() => {
-            void saveSection(name || `Такти ${startBar}–${endBar}`);
-            setName('');
-          }}
-        >
-          Зберегти
-        </button>
-      </div>
-      <ul className="sections">
-        {sections.map((section) => (
-          <li key={section.id}>
-            <button className="link" onClick={() => applySection(section)}>
-              {section.name}
-            </button>
-            <span className="mono dim">
-              {Math.round(section.tempoScale * 100)}%
-            </span>
-            <button
-              className="link danger"
-              onClick={() => void removeSection(section.id)}
-            >
-              ✕
-            </button>
-          </li>
-        ))}
-        {sections.length === 0 && <li className="dim">Поки порожньо</li>}
-      </ul>
-    </aside>
+      <Separator />
+
+      <PanelSection title="Секції">
+        <div className="flex items-center gap-2">
+          <Input
+            placeholder="Назва секції"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <Button
+            size="icon"
+            aria-label="Зберегти секцію"
+            disabled={!snapshot?.loop}
+            onClick={() => {
+              void saveSection(name || `Такти ${startBar}–${endBar}`);
+              setName('');
+            }}
+          >
+            <PlusIcon />
+          </Button>
+        </div>
+
+        {sections.length === 0 ? (
+          <PanelHint>Поки порожньо.</PanelHint>
+        ) : (
+          <ul className="flex flex-col gap-1">
+            {sections.map((section) => (
+              <li
+                key={section.id}
+                className="group flex items-center gap-2 rounded-lg px-2 py-1 hover:bg-muted/60"
+              >
+                <button
+                  className="flex-1 truncate text-left text-sm outline-none focus-visible:underline"
+                  onClick={() => applySection(section)}
+                >
+                  {section.name}
+                </button>
+                <span className="mono text-muted-foreground">
+                  {Math.round(section.tempoScale * 100)}%
+                </span>
+                <ConfirmDialog
+                  title="Видалити секцію?"
+                  description={`«${section.name}» зникне зі списку. Межі лупа й темп доведеться задати заново.`}
+                  confirmLabel="Видалити"
+                  onConfirm={() => void removeSection(section.id)}
+                  trigger={
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label={`Видалити секцію ${section.name}`}
+                      className="text-muted-foreground opacity-0 hover:text-destructive group-hover:opacity-100 focus-visible:opacity-100"
+                    >
+                      <XIcon />
+                    </Button>
+                  }
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </PanelSection>
+    </Panel>
   );
 }

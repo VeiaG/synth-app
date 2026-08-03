@@ -1,7 +1,16 @@
 import { useEffect, useRef } from 'react';
+import { ChevronLeftIcon, KeyboardIcon } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+import { Kbd } from '@/components/ui/kbd';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { cn } from '@/lib/utils';
 import { CanvasRenderer } from '../render/canvas-renderer.ts';
 import { getEngine, useStore } from '../state/ui-store.ts';
 import { Legend } from './Legend.tsx';
+import { Segmented } from './Segmented.tsx';
+import { ShortcutsDialog } from './ShortcutsDialog.tsx';
 import { Timeline } from './Timeline.tsx';
 import { HandsPanel } from './panels/HandsPanel.tsx';
 import { LoopPanel } from './panels/LoopPanel.tsx';
@@ -9,6 +18,11 @@ import { SettingsPanel } from './panels/SettingsPanel.tsx';
 import { TracksPanel } from './panels/TracksPanel.tsx';
 import { TransportBar } from './panels/TransportBar.tsx';
 import { useShortcuts } from './useShortcuts.ts';
+
+const PLAY_MODES = [
+  { value: 'practice', label: 'Практика' },
+  { value: 'play', label: 'Гра' },
+] as const;
 
 export function PlayerScreen() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -18,6 +32,8 @@ export function PlayerScreen() {
   const settings = useStore((s) => s.settings);
   const snapshot = useStore((s) => s.snapshot);
   const openPanel = useStore((s) => s.openPanel);
+  const setOpenPanel = useStore((s) => s.setOpenPanel);
+  const setShowShortcuts = useStore((s) => s.setShowShortcuts);
   const goLibrary = useStore((s) => s.goLibrary);
   const setHandOverride = useStore((s) => s.setHandOverride);
   const toggleNoteHidden = useStore((s) => s.toggleNoteHidden);
@@ -58,7 +74,13 @@ export function PlayerScreen() {
 
   const onCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const note = noteUnder(e);
-    if (note) setHandOverride([note.id], 'swap');
+    if (note) {
+      // По ноті панель лишається: «Руки» саме на цих кліках і побудовані.
+      setHandOverride([note.id], 'swap');
+      return;
+    }
+    // А порожнє місце полотна — це «клікнув повз, закрилось».
+    if (openPanel) setOpenPanel(null);
   };
 
   /** Середня кнопка — вимкнути / повернути ноту. */
@@ -69,44 +91,67 @@ export function PlayerScreen() {
     if (note) toggleNoteHidden(note.id);
   };
 
+  const activeDevice = snapshot?.midiDevices.find(
+    (d) => d.id === snapshot.activeDeviceId,
+  );
+
   return (
-    <div className="player">
-      <header className="topbar">
-        <button className="link" onClick={goLibrary}>
-          ← Бібліотека
-        </button>
-        <strong>{songMeta?.title ?? 'Без назви'}</strong>
-        <div className="segmented small">
-          <button
-            className={snapshot?.playMode === 'practice' ? 'active' : ''}
-            onClick={() => engine.setPlayMode('practice')}
-          >
-            Практика
-          </button>
-          <button
-            className={snapshot?.playMode === 'play' ? 'active' : ''}
-            onClick={() => engine.setPlayMode('play')}
-          >
-            Гра
-          </button>
-        </div>
-        <span className="spacer" />
-        <span className={`dot ${snapshot?.activeDeviceId ? 'ok' : 'off'}`} />
-        <span className="dim">
-          {snapshot?.midiDevices.find((d) => d.id === snapshot.activeDeviceId)
-            ?.name ?? 'MIDI не підключено'}
-        </span>
+    <div className="flex h-full flex-col">
+      <header className="flex h-14 shrink-0 items-center gap-3 border-b bg-card px-3">
+        <Button variant="ghost" size="sm" onClick={goLibrary}>
+          <ChevronLeftIcon />
+          Бібліотека
+        </Button>
+        <Separator orientation="vertical" className="h-5" />
+        <strong className="truncate font-heading text-sm font-semibold">
+          {songMeta?.title ?? 'Без назви'}
+        </strong>
+        <Segmented
+          size="sm"
+          value={snapshot?.playMode ?? 'practice'}
+          onChange={(mode) => engine.setPlayMode(mode)}
+          options={PLAY_MODES}
+        />
+        <div className="flex-1" />
         {!snapshot?.audioReady && (
-          <span className="dim">
-            Семпли: {Math.round((snapshot?.audioProgress ?? 0) * 100)}%
-          </span>
+          <Badge variant="secondary" className="mono">
+            Семпли {Math.round((snapshot?.audioProgress ?? 0) * 100)}%
+          </Badge>
         )}
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <span
+            className={cn(
+              'size-2 shrink-0 rounded-full',
+              activeDevice ? 'bg-success' : 'bg-destructive',
+            )}
+          />
+          <span className="max-w-40 truncate">
+            {activeDevice?.name ?? 'MIDI не підключено'}
+          </span>
+        </div>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Гарячі клавіші"
+                onClick={() => setShowShortcuts(true)}
+              >
+                <KeyboardIcon />
+              </Button>
+            }
+          />
+          <TooltipContent>
+            Гарячі клавіші <Kbd>?</Kbd>
+          </TooltipContent>
+        </Tooltip>
       </header>
 
-      <div className="stage">
+      <div className="relative min-h-0 flex-1">
         <canvas
           ref={canvasRef}
-          className="stage-canvas"
+          className="block size-full"
           onClick={onCanvasClick}
           onAuxClick={onCanvasAuxClick}
           // Без цього Windows відкриє автоскрол замість того, щоб сховати ноту.
@@ -123,6 +168,7 @@ export function PlayerScreen() {
 
       <Timeline />
       <TransportBar />
+      <ShortcutsDialog />
     </div>
   );
 }
