@@ -1,3 +1,5 @@
+import { t } from '../i18n/index.ts';
+
 export interface MidiDevice {
   id: string;
   name: string;
@@ -64,7 +66,7 @@ export class MidiInput {
     if (!this.access) return [];
     return [...this.access.inputs.values()].map((input) => ({
       id: input.id,
-      name: input.name ?? 'MIDI пристрій',
+      name: input.name ?? t('midi.unnamedDevice'),
       manufacturer: input.manufacturer ?? '',
     }));
   }

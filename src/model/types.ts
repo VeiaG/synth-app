@@ -1,3 +1,5 @@
+import { detectLanguage, type Lang } from '../i18n/lang.ts';
+
 export type Hand = 'left' | 'right';
 
 /** Стабільний ідентифікатор ноти — не змінюється між завантаженнями файлу.
@@ -117,6 +119,8 @@ export interface SongMeta {
 }
 
 export interface AppSettings {
+  /** Мова інтерфейсу. Перший раз — з браузера, далі те, що вибрали руками. */
+  language: Lang;
   inputDeviceId: string | null;
   inputOffsetMs: number;
   lookAheadSeconds: number;
@@ -150,6 +154,7 @@ export interface AppSettings {
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
+  language: detectLanguage(),
   inputDeviceId: null,
   inputOffsetMs: 0,
   lookAheadSeconds: 3,

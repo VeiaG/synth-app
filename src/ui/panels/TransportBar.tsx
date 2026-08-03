@@ -16,17 +16,13 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Slider } from '@/components/ui/slider';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { useT } from '../../i18n/useT.ts';
 import type { HandsMode } from '../../model/types.ts';
 import { getEngine, useStore } from '../../state/ui-store.ts';
 import { Segmented } from '../Segmented.tsx';
 
-const HAND_OPTIONS = [
-  { value: 'both', label: 'Обидві' },
-  { value: 'right', label: 'Права' },
-  { value: 'left', label: 'Ліва' },
-] as const satisfies readonly { value: HandsMode; label: string }[];
-
 export function TransportBar() {
+  const t = useT();
   const snapshot = useStore((s) => s.snapshot);
   const settings = useStore((s) => s.settings);
   const setSettings = useStore((s) => s.setSettings);
@@ -39,13 +35,19 @@ export function TransportBar() {
   const toggle = (panel: NonNullable<typeof openPanel>) =>
     setOpenPanel(openPanel === panel ? null : panel);
 
+  const handOptions = [
+    { value: 'both', label: t('hands.both') },
+    { value: 'right', label: t('hands.right') },
+    { value: 'left', label: t('hands.left') },
+  ] as const satisfies readonly { value: HandsMode; label: string }[];
+
   const loopLabel = snapshot.loop
-    ? `Такти ${engine.tempoMap?.barAt(snapshot.loop.startTick)}–${
-        (engine.tempoMap?.barAt(snapshot.loop.endTick) ?? 1) - 1
-      } · прохід ${snapshot.loopPass + 1}${
-        snapshot.loopEnabled ? '' : ' (вимкнено)'
-      }`
-    : 'Лупа немає';
+    ? t('transport.loopLabel', {
+        from: engine.tempoMap?.barAt(snapshot.loop.startTick) ?? 1,
+        to: (engine.tempoMap?.barAt(snapshot.loop.endTick) ?? 1) - 1,
+        pass: snapshot.loopPass + 1,
+      }) + (snapshot.loopEnabled ? '' : t('transport.loopDisabledSuffix'))
+    : t('transport.noLoop');
 
   return (
     <div className="flex shrink-0 flex-col gap-2.5 border-t bg-card px-3 py-2.5">
@@ -56,14 +58,18 @@ export function TransportBar() {
               render={
                 <Button
                   size="icon-lg"
-                  aria-label={snapshot.isPlaying ? 'Пауза' : 'Грати'}
+                  aria-label={
+                    snapshot.isPlaying
+                      ? t('transport.pause')
+                      : t('transport.play')
+                  }
                   onClick={() => engine.togglePlay()}
                 >
                   {snapshot.isPlaying ? <PauseIcon /> : <PlayIcon />}
                 </Button>
               }
             />
-            <TooltipContent>Пробіл</TooltipContent>
+            <TooltipContent>{t('transport.space')}</TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger
@@ -71,14 +77,14 @@ export function TransportBar() {
                 <Button
                   variant="outline"
                   size="icon-lg"
-                  aria-label="На початок"
+                  aria-label={t('transport.toStart')}
                   onClick={() => engine.seekTick(0, { recordUndo: true })}
                 >
                   <SkipBackIcon />
                 </Button>
               }
             />
-            <TooltipContent>На початок (Home)</TooltipContent>
+            <TooltipContent>{t('transport.toStartTooltip')}</TooltipContent>
           </Tooltip>
         </div>
 
@@ -87,7 +93,7 @@ export function TransportBar() {
         <div className="flex min-w-56 items-center gap-2.5">
           <GaugeIcon className="size-4 shrink-0 text-muted-foreground" />
           <Slider
-            aria-label="Швидкість"
+            aria-label={t('transport.speed')}
             className="w-40"
             min={25}
             max={150}
@@ -110,7 +116,7 @@ export function TransportBar() {
           size="sm"
           value={snapshot.handsMode}
           onChange={(mode) => engine.setHandsMode(mode)}
-          options={HAND_OPTIONS}
+          options={handOptions}
         />
       </div>
 
@@ -135,22 +141,24 @@ export function TransportBar() {
             })
           }
         >
-          Метроном
+          {t('transport.metronome')}
         </Chip>
 
         <Badge variant="outline" className="h-7 gap-1.5 px-2.5">
           <TargetIcon className="text-muted-foreground" />
-          Точність {Math.round(snapshot.accuracy * 100)}%
+          {t('transport.accuracy', {
+            percent: Math.round(snapshot.accuracy * 100),
+          })}
         </Badge>
 
         {snapshot.pedalDown && (
           <Badge className="h-7 border-warning/40 bg-warning/15 px-2.5 text-warning">
-            Педаль
+            {t('transport.pedal')}
           </Badge>
         )}
         {snapshot.waiting && (
           <Badge className="h-7 animate-pulse border-warning/40 bg-warning/20 px-2.5 text-warning">
-            Чекаю ноту
+            {t('transport.waiting')}
           </Badge>
         )}
 
@@ -161,21 +169,21 @@ export function TransportBar() {
           selected={openPanel === 'tracks'}
           onClick={() => toggle('tracks')}
         >
-          Доріжки
+          {t('transport.tracks')}
         </Chip>
         <Chip
           icon={<HandIcon />}
           selected={openPanel === 'hands'}
           onClick={() => toggle('hands')}
         >
-          Руки
+          {t('transport.hands')}
         </Chip>
         <Chip
           icon={<Settings2Icon />}
           selected={openPanel === 'settings'}
           onClick={() => toggle('settings')}
         >
-          Налаштування
+          {t('transport.settings')}
         </Chip>
       </div>
     </div>

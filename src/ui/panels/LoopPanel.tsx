@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Kbd } from '@/components/ui/kbd';
 import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
+import { useT } from '../../i18n/useT.ts';
 import { getEngine, useStore } from '../../state/ui-store.ts';
 import { ConfirmDialog } from '../ConfirmDialog.tsx';
 import { SliderField } from '../SliderField.tsx';
@@ -14,6 +15,7 @@ import { Panel, PanelHint, PanelSection } from './Panel.tsx';
 
 /** Спосіб №4: іноді ти просто знаєш, що проблема в тактах 17–24. */
 export function LoopPanel() {
+  const t = useT();
   const snapshot = useStore((s) => s.snapshot);
   const sections = useStore((s) => s.sections);
   const settings = useStore((s) => s.settings);
@@ -46,18 +48,20 @@ export function LoopPanel() {
   };
 
   return (
-    <Panel title="Луп" icon={<RepeatIcon className="size-4" />}>
+    <Panel title={t('loop.title')} icon={<RepeatIcon className="size-4" />}>
       <PanelSection>
         <PanelHint>
-          Найшвидше — протягнути по таймлайну, як виділяють текст. Або{' '}
-          <Kbd>Shift</Kbd>+<Kbd>L</Kbd> — залупити поточний такт,{' '}
-          <Kbd>Shift</Kbd>+<Kbd>←</Kbd>/<Kbd>→</Kbd> — розширити.
+          {t('loop.hintDrag')}
+          <Kbd>Shift</Kbd>+<Kbd>L</Kbd>
+          {t('loop.hintSetBar')}
+          <Kbd>Shift</Kbd>+<Kbd>←</Kbd>/<Kbd>→</Kbd>
+          {t('loop.hintExpand')}
         </PanelHint>
 
         <div className="flex items-end gap-2">
           <Field className="w-20">
             <FieldLabel className="text-xs text-muted-foreground">
-              Такт від
+              {t('loop.barFrom')}
             </FieldLabel>
             <Input
               inputMode="numeric"
@@ -66,7 +70,9 @@ export function LoopPanel() {
             />
           </Field>
           <Field className="w-20">
-            <FieldLabel className="text-xs text-muted-foreground">до</FieldLabel>
+            <FieldLabel className="text-xs text-muted-foreground">
+              {t('loop.barTo')}
+            </FieldLabel>
             <Input
               inputMode="numeric"
               value={to}
@@ -74,7 +80,7 @@ export function LoopPanel() {
             />
           </Field>
           <Button className="flex-1" onClick={apply}>
-            Залупити
+            {t('loop.apply')}
           </Button>
         </div>
 
@@ -84,21 +90,21 @@ export function LoopPanel() {
             className="flex-1"
             onClick={() => engine.toggleLoop()}
           >
-            {snapshot?.loopEnabled ? 'Вимкнути' : 'Увімкнути'}
+            {snapshot?.loopEnabled ? t('loop.disable') : t('loop.enable')}
           </Button>
           <Button
             variant="outline"
             className="flex-1"
             onClick={() => engine.setLoop(null)}
           >
-            Зняти луп
+            {t('loop.clear')}
           </Button>
         </ButtonGroup>
       </PanelSection>
 
       <Separator />
 
-      <PanelSection title="Поведінка">
+      <PanelSection title={t('loop.behavior')}>
         <Field orientation="horizontal">
           <Switch
             id="loop-speedup"
@@ -108,13 +114,13 @@ export function LoopPanel() {
             }
           />
           <FieldLabel htmlFor="loop-speedup" className="text-xs font-normal">
-            Прискорювати на 5% після чистих проходів
+            {t('loop.autoSpeedUp')}
           </FieldLabel>
         </Field>
 
         <Field orientation="horizontal" className="justify-between">
           <FieldLabel className="text-xs font-normal text-muted-foreground">
-            Чистих проходів до прискорення
+            {t('loop.cleanPasses')}
           </FieldLabel>
           <Input
             className="w-16 text-center"
@@ -130,31 +136,34 @@ export function LoopPanel() {
         </Field>
 
         <SliderField
-          label="Пауза між проходами"
+          label={t('loop.pause')}
           min={0}
           max={2}
           step={0.25}
           value={settings.loopPauseSec}
           onChange={(v) => setSettings({ loopPauseSec: v })}
-          format={(v) => `${v.toFixed(2)} с`}
+          format={(v) => t('unit.sec', { value: v.toFixed(2) })}
         />
       </PanelSection>
 
       <Separator />
 
-      <PanelSection title="Секції">
+      <PanelSection title={t('loop.sections')}>
         <div className="flex items-center gap-2">
           <Input
-            placeholder="Назва секції"
+            placeholder={t('loop.sectionName')}
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
           <Button
             size="icon"
-            aria-label="Зберегти секцію"
+            aria-label={t('loop.saveSection')}
             disabled={!snapshot?.loop}
             onClick={() => {
-              void saveSection(name || `Такти ${startBar}–${endBar}`);
+              void saveSection(
+                name ||
+                  t('loop.defaultSectionName', { from: startBar, to: endBar }),
+              );
               setName('');
             }}
           >
@@ -163,7 +172,7 @@ export function LoopPanel() {
         </div>
 
         {sections.length === 0 ? (
-          <PanelHint>Поки порожньо.</PanelHint>
+          <PanelHint>{t('loop.empty')}</PanelHint>
         ) : (
           <ul className="flex flex-col gap-1">
             {sections.map((section) => (
@@ -181,15 +190,19 @@ export function LoopPanel() {
                   {Math.round(section.tempoScale * 100)}%
                 </span>
                 <ConfirmDialog
-                  title="Видалити секцію?"
-                  description={`«${section.name}» зникне зі списку. Межі лупа й темп доведеться задати заново.`}
-                  confirmLabel="Видалити"
+                  title={t('loop.deleteSectionTitle')}
+                  description={t('loop.deleteSectionDescription', {
+                    name: section.name,
+                  })}
+                  confirmLabel={t('common.delete')}
                   onConfirm={() => void removeSection(section.id)}
                   trigger={
                     <Button
                       variant="ghost"
                       size="icon-xs"
-                      aria-label={`Видалити секцію ${section.name}`}
+                      aria-label={t('loop.deleteSectionAria', {
+                        name: section.name,
+                      })}
                       className="text-muted-foreground opacity-0 hover:text-destructive group-hover:opacity-100 focus-visible:opacity-100"
                     >
                       <XIcon />

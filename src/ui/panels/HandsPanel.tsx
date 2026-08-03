@@ -1,12 +1,14 @@
 import { ArrowRightIcon, HandIcon, RotateCcwIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
+import { useT } from '../../i18n/useT.ts';
 import { getEngine, useStore } from '../../state/ui-store.ts';
 import { ConfirmDialog } from '../ConfirmDialog.tsx';
 import { Panel, PanelHint, PanelSection } from './Panel.tsx';
 
 /** Рівень 2 — ручне виправлення розділення рук. */
 export function HandsPanel() {
+  const t = useT();
   const song = useStore((s) => s.song);
   const setHandOverride = useStore((s) => s.setHandOverride);
   const resetHands = useStore((s) => s.resetHands);
@@ -62,36 +64,44 @@ export function HandsPanel() {
   };
 
   return (
-    <Panel title="Руки" icon={<HandIcon className="size-4" />}>
+    <Panel title={t('handsPanel.title')} icon={<HandIcon className="size-4" />}>
       <PanelSection>
-        <PanelHint>
-          Клік по ноті на полотні перекидає її в іншу руку, середня кнопка —
-          вимикає ноту зовсім. Пунктир — алгоритм не впевнений, варто
-          перевірити.
-        </PanelHint>
+        <PanelHint>{t('handsPanel.hint')}</PanelHint>
 
         {stats && (
           <div className="grid grid-cols-3 gap-2">
-            <Stat label="Ліва" value={stats.left} tone="left" />
-            <Stat label="Права" value={stats.right} tone="right" />
-            <Stat label="Під питанням" value={stats.unsure} tone="warning" />
+            <Stat
+              label={t('handsPanel.statLeft')}
+              value={stats.left}
+              tone="left"
+            />
+            <Stat
+              label={t('handsPanel.statRight')}
+              value={stats.right}
+              tone="right"
+            />
+            <Stat
+              label={t('handsPanel.statUnsure')}
+              value={stats.unsure}
+              tone="warning"
+            />
           </div>
         )}
 
         {stats && stats.unsure > 0 && (
           <Button variant="outline" size="sm" onClick={jumpToNextUnsure}>
             <ArrowRightIcon />
-            До наступного сумнівного місця
+            {t('handsPanel.nextUnsure')}
           </Button>
         )}
 
         {hiddenCount > 0 && (
           <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2">
             <span className="flex-1 text-xs text-muted-foreground">
-              Вимкнено нот: {hiddenCount}
+              {t('handsPanel.hiddenCount', { count: hiddenCount })}
             </span>
             <Button variant="ghost" size="xs" onClick={showAllNotes}>
-              Повернути всі
+              {t('handsPanel.showAll')}
             </Button>
           </div>
         )}
@@ -99,35 +109,37 @@ export function HandsPanel() {
 
       <Separator />
 
-      <PanelSection title={engine.loop ? 'У межах лупа' : 'У поточному такті'}>
+      <PanelSection
+        title={engine.loop ? t('handsPanel.inLoop') : t('handsPanel.inBar')}
+      >
         <div className="grid grid-cols-2 gap-2">
           <Button
             variant="outline"
             size="sm"
             onClick={() => setHandOverride(idsInRange(), 'left')}
           >
-            Усе в ліву
+            {t('handsPanel.allLeft')}
           </Button>
           <Button
             variant="outline"
             size="sm"
             onClick={() => setHandOverride(idsInRange(), 'right')}
           >
-            Усе в праву
+            {t('handsPanel.allRight')}
           </Button>
           <Button
             variant="outline"
             size="sm"
             onClick={() => setHandOverride(idsInRange(), 'swap')}
           >
-            Помінятись руками
+            {t('handsPanel.swap')}
           </Button>
           <Button
             variant="outline"
             size="sm"
             onClick={() => setHandOverride(idsInRange(), 'auto')}
           >
-            Скинути до авто
+            {t('handsPanel.auto')}
           </Button>
         </div>
       </PanelSection>
@@ -136,26 +148,26 @@ export function HandsPanel() {
 
       <PanelSection>
         <PanelHint>
-          Якщо доріжка у файлі і є рука — задай це в{' '}
+          {t('handsPanel.tracksHintBefore')}
           <Button
             variant="link"
             size="xs"
             className="h-auto px-0"
             onClick={() => setOpenPanel('tracks')}
           >
-            «Доріжки»
+            {t('handsPanel.tracksHintLink')}
           </Button>
-          : там вибір точніший за будь-який алгоритм.
+          {t('handsPanel.tracksHintAfter')}
         </PanelHint>
         <ConfirmDialog
-          title="Скинути всі оверрайди?"
-          description="Усі ручні виправлення рук у цьому треку зникнуть, і руки перерахуються алгоритмом. Скасувати це не вийде."
-          confirmLabel="Скинути"
+          title={t('handsPanel.resetTitle')}
+          description={t('handsPanel.resetDescription')}
+          confirmLabel={t('handsPanel.resetConfirm')}
           onConfirm={() => void resetHands()}
           trigger={
             <Button variant="destructive" size="sm">
               <RotateCcwIcon />
-              Скинути всі оверрайди треку
+              {t('handsPanel.resetButton')}
             </Button>
           }
         />

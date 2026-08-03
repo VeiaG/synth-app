@@ -3,6 +3,7 @@ import { XIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
+import { useT } from '../../i18n/useT.ts';
 import { useStore } from '../../state/ui-store.ts';
 
 /** Спільна оболонка бічних панелей плеєра: шапка з назвою і закриттям + скрол. */
@@ -15,6 +16,7 @@ export function Panel({
   icon: ReactNode;
   children: ReactNode;
 }) {
+  const t = useT();
   const setOpenPanel = useStore((s) => s.setOpenPanel);
 
   return (
@@ -31,7 +33,7 @@ export function Panel({
           variant="ghost"
           size="icon-sm"
           className="-mr-2 ml-auto"
-          aria-label="Закрити панель"
+          aria-label={t('panel.close')}
           onClick={() => setOpenPanel(null)}
         >
           <XIcon />

@@ -31,11 +31,14 @@ import {
 } from '@/components/ui/item';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
+import { useT } from '../i18n/useT.ts';
 import { useStore } from '../state/ui-store.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
+import { LanguageSelect } from './LanguageSelect.tsx';
 import { exportLibrary, importLibrary } from '../storage/db.ts';
 
 export function LibraryScreen() {
+  const t = useT();
   const library = useStore((s) => s.library);
   const openSong = useStore((s) => s.openSong);
   const addFiles = useStore((s) => s.addFiles);
@@ -54,7 +57,7 @@ export function LibraryScreen() {
       <header className="flex h-14 shrink-0 items-center gap-3 border-b bg-card px-4">
         <PianoIcon className="size-5 text-muted-foreground" />
         <strong className="font-heading text-base font-semibold">
-          Piano Practice
+          {t('app.name')}
         </strong>
         <div className="flex-1" />
         <InputGroup className="w-56">
@@ -62,14 +65,15 @@ export function LibraryScreen() {
             <SearchIcon />
           </InputGroupAddon>
           <InputGroupInput
-            placeholder="Пошук"
+            placeholder={t('library.search')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </InputGroup>
+        <LanguageSelect />
         <Button onClick={() => fileRef.current?.click()}>
           <PlusIcon />
-          Додати .mid
+          {t('library.addMidi')}
         </Button>
         <input
           ref={fileRef}
@@ -103,7 +107,7 @@ export function LibraryScreen() {
             }}
           >
             <UploadIcon className="mx-auto mb-2 size-5" />
-            Перетягни сюди .mid файли
+            {t('library.dropZone')}
           </div>
 
           {status && (
@@ -118,11 +122,11 @@ export function LibraryScreen() {
                 <EmptyMedia variant="icon">
                   <FileMusicIcon />
                 </EmptyMedia>
-                <EmptyTitle>Нічого не знайдено</EmptyTitle>
+                <EmptyTitle>{t('library.emptyTitle')}</EmptyTitle>
                 <EmptyDescription>
                   {library.length === 0
-                    ? 'Бібліотека порожня — додай перший .mid файл.'
-                    : 'Спробуй інший запит або скинь пошук.'}
+                    ? t('library.emptyLibrary')
+                    : t('library.emptyQuery')}
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>
@@ -152,19 +156,25 @@ export function LibraryScreen() {
                         {formatDuration(song.durationSec)}
                       </span>
                       {song.source === 'builtin' && (
-                        <Badge variant="secondary">демо</Badge>
+                        <Badge variant="secondary">
+                          {t('library.demoBadge')}
+                        </Badge>
                       )}
                       {song.source === 'upload' && (
                         <ConfirmDialog
-                          title="Видалити трек?"
-                          description={`«${song.title}» зникне з бібліотеки разом із розділенням рук і збереженими секціями. Файл доведеться завантажити заново.`}
-                          confirmLabel="Видалити"
+                          title={t('library.deleteTitle')}
+                          description={t('library.deleteDescription', {
+                            title: song.title,
+                          })}
+                          confirmLabel={t('common.delete')}
                           onConfirm={() => void removeSong(song.id)}
                           trigger={
                             <Button
                               variant="ghost"
                               size="icon-sm"
-                              aria-label={`Видалити ${song.title}`}
+                              aria-label={t('library.deleteAria', {
+                                title: song.title,
+                              })}
                               className="text-muted-foreground opacity-0 hover:text-destructive group-hover:opacity-100 focus-visible:opacity-100"
                             >
                               <TrashIcon />
@@ -192,13 +202,13 @@ export function LibraryScreen() {
             );
             const link = document.createElement('a');
             link.href = url;
-            link.download = 'piano-practice-library.json';
+            link.download = 'synth-veiag-library.json';
             link.click();
             URL.revokeObjectURL(url);
           }}
         >
           <DownloadIcon />
-          Експорт бібліотеки
+          {t('library.export')}
         </Button>
         {/* Файловий інпут вимагає саме <label>, тому тут стилі, а не <Button>. */}
         <label
@@ -208,7 +218,7 @@ export function LibraryScreen() {
           )}
         >
           <UploadIcon />
-          Імпорт
+          {t('library.import')}
           <input
             type="file"
             accept="application/json"

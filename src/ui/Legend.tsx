@@ -1,5 +1,6 @@
 import { XIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useT } from '../i18n/useT.ts';
 import { theme } from '../render/theme.ts';
 import { useStore } from '../state/ui-store.ts';
 
@@ -8,6 +9,7 @@ import { useStore } from '../state/ui-store.ts';
  * стан ноти показує прозорість та обведення.
  */
 export function Legend() {
+  const t = useT();
   const settings = useStore((s) => s.settings);
   const setSettings = useStore((s) => s.setSettings);
   const snapshot = useStore((s) => s.snapshot);
@@ -18,32 +20,26 @@ export function Legend() {
       <Button
         variant="ghost"
         size="icon-xs"
-        title="Сховати підказку (можна повернути в Налаштуваннях)"
-        aria-label="Сховати підказку"
+        title={t('legend.hide')}
+        aria-label={t('legend.hideAria')}
         className="pointer-events-auto absolute top-1 right-1 text-muted-foreground"
         onClick={() => setSettings({ showLegend: false })}
       >
         <XIcon />
       </Button>
-      <Row color={theme.right} label="Права рука" />
-      <Row color={theme.left} label="Ліва рука" />
-      <Row color={theme.right} dim label="Грає програма (пасивна рука)" />
-      <Row
-        outline={theme.unsure}
-        dashed
-        label="Рука під питанням — клікни, щоб змінити"
-      />
-      <Row color={theme.right} ghost label="Вимкнена (середня кнопка миші)" />
-      <Row outline="#ffffff" label="Зараз чекаю на цю ноту" />
+      <Row color={theme.right} label={t('legend.rightHand')} />
+      <Row color={theme.left} label={t('legend.leftHand')} />
+      <Row color={theme.right} dim label={t('legend.backing')} />
+      <Row outline={theme.unsure} dashed label={t('legend.unsure')} />
+      <Row color={theme.right} ghost label={t('legend.hidden')} />
+      <Row outline="#ffffff" label={t('legend.waiting')} />
       {settings.outOfRange === 'fold' && settings.deviceRange && (
-        <Row color={theme.folded} label="Перенесена в іншу октаву" />
+        <Row color={theme.folded} label={t('legend.folded')} />
       )}
       {snapshot?.activeDeviceId ? (
-        <Row outline={theme.missed} label="Промах — нота проїхала" />
+        <Row outline={theme.missed} label={t('legend.missed')} />
       ) : (
-        <span className="max-w-50 text-warning">
-          MIDI не підключено — промахи не рахуються
-        </span>
+        <span className="max-w-50 text-warning">{t('legend.noMidi')}</span>
       )}
     </div>
   );

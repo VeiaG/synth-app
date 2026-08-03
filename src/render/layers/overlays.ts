@@ -1,3 +1,4 @@
+import { t } from '../../i18n/index.ts';
 import type { Frame } from '../frame.ts';
 import { theme } from '../theme.ts';
 
@@ -82,7 +83,12 @@ export function drawStatus(frame: Frame) {
   ctx.textAlign = 'right';
   const bpm = Math.round(tempoMap.bpmAt(tick) * engine.transport.tempoScale);
   ctx.fillText(
-    `такт ${bar}/${tempoMap.barCount} · ${bpm} BPM · ${Math.round(engine.transport.tempoScale * 100)}%`,
+    t('canvas.status', {
+      bar,
+      total: tempoMap.barCount,
+      bpm,
+      percent: Math.round(engine.transport.tempoScale * 100),
+    }),
     layout.width - 8,
     18,
   );
