@@ -360,17 +360,24 @@ export class StaffRenderer {
       new Stave(GUTTER_STAVE_X, TREBLE_Y, width, STAVE_OPTIONS).addClef('treble'),
       new Stave(GUTTER_STAVE_X, BASS_Y, width, STAVE_OPTIONS).addClef('bass'),
     ];
+    // Stave.draw() малює модифікатори через drawWithStyle(), тобто бере
+    // стиль самого модифікатора, а не стану. Ключам його ніхто не задавав,
+    // тож єдиний надійний спосіб — колір у самому контексті.
+    ctx.setFillStyle(theme.staffInk);
+    ctx.setStrokeStyle(theme.staffInk);
     for (const stave of staves) {
       stave.setBegBarType(Barline.type.NONE);
       stave.setEndBarType(Barline.type.NONE);
       stave.setConfigForLines(HIDDEN_LINES);
-      stave.setStyle({ strokeStyle: theme.staffLine, fillStyle: theme.text });
       stave.setContext(ctx).draw();
     }
+    ctx.setFillStyle(theme.staffLine);
+    ctx.setStrokeStyle(theme.staffLine);
     for (const type of ['brace', 'singleLeft'] as const) {
-      const connector = new StaveConnector(staves[0], staves[1]).setType(type);
-      connector.setStyle({ strokeStyle: theme.staffLine, fillStyle: theme.staffLine });
-      connector.setContext(ctx).draw();
+      new StaveConnector(staves[0], staves[1])
+        .setType(type)
+        .setContext(ctx)
+        .draw();
     }
     this.gutter = canvas;
     return canvas;
@@ -434,11 +441,13 @@ export class StaffRenderer {
       treble: new Stave(0, TREBLE_Y, width - 1, STAVE_OPTIONS),
       bass: new Stave(0, BASS_Y, width - 1, STAVE_OPTIONS),
     };
+    // Тактові риски й розмір — теж модифікатори, колір їм задає контекст.
+    ctx.setFillStyle(theme.staffInk);
+    ctx.setStrokeStyle(theme.staffInk);
     for (const stave of [staves.treble, staves.bass]) {
       stave.setBegBarType(Barline.type.NONE);
       stave.setEndBarType(isLast ? Barline.type.END : Barline.type.SINGLE);
       stave.setConfigForLines(HIDDEN_LINES);
-      stave.setStyle({ strokeStyle: theme.staffLine, fillStyle: theme.text });
       if (showSignature) {
         stave.addTimeSignature(`${measure.numerator}/${measure.denominator}`);
       }

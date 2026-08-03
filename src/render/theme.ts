@@ -21,6 +21,8 @@ export const theme = {
   textDim: 'rgba(232,234,240,0.6)',
   waiting: '#ffb454',
   staffLine: 'rgba(232,234,240,0.42)',
+  /** Ключі, тактові риски, розмір — структура запису, не самі ноти. */
+  staffInk: 'rgba(232,234,240,0.85)',
   staffRest: 'rgba(232,234,240,0.5)',
   staffPlayhead: 'rgba(255,255,255,0.7)',
 } as const;
