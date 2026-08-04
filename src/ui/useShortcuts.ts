@@ -64,6 +64,13 @@ export function useShortcuts(enabled: boolean) {
               store.settings.metronomeMode === 'always' ? 'off' : 'always',
           });
           return;
+        case 'KeyN':
+          // Ctrl+N / Cmd+N — команда браузера, не наша. А автоповтор смикав
+          // би смугу десятки разів за секунду, щоразу заново розкладаючи
+          // нотацію: тут це відчутно дорожче, ніж клацнути метрономом.
+          if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+          store.setSettings({ showStaff: !store.settings.showStaff });
+          return;
         case 'Digit1':
           engine.setHandsMode('both');
           return;

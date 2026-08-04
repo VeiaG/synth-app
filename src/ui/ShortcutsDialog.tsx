@@ -50,6 +50,7 @@ const GROUPS: {
     title: 'shortcuts.groupOther',
     items: [
       { keys: ['M'], label: 'shortcuts.metronome' },
+      { keys: ['N'], label: 'shortcuts.staff' },
       { keys: ['Esc'], label: 'shortcuts.closePanel' },
       { keys: ['?'], label: 'shortcuts.thisHelp' },
     ],
