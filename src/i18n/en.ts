@@ -51,7 +51,7 @@ export const en = {
   'player.midiNotConnected': 'MIDI not connected',
   'player.shortcuts': 'Keyboard shortcuts',
   'player.staff': 'Sheet music',
-  'staff.loading': 'Loading notation…',
+  'staff.loading': 'Loading sheet music…',
 
   // --- Легенда на полотні ---
   'legend.hide': 'Hide the legend (you can bring it back in Settings)',

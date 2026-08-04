@@ -77,6 +77,9 @@ export class StaffRenderer {
   private placed: Placed[] = [];
   private tiles = new Map<number, Tile>();
   private gutter: HTMLCanvasElement | null = null;
+  /** Діапазон тактів, видимих у цьому кадрі. Їх кеш не витісняє. */
+  private visibleFrom = 0;
+  private visibleTo = -1;
 
   private width = 0;
   private height = STAFF_STRIP_HEIGHT;
@@ -259,8 +262,18 @@ export class StaffRenderer {
     const songTime = this.engine.transport.songTime;
     const scroll = this.scrollAt(songTime);
     const first = this.firstVisible(scroll);
+    let last = first;
+    while (
+      last + 1 < this.placed.length &&
+      this.placed[last + 1].x - scroll <= this.width
+    ) {
+      last++;
+    }
+    // Межі видимого рахуємо до малювання: витіснення кешу спирається на них.
+    this.visibleFrom = first;
+    this.visibleTo = last;
 
-    for (let i = first; i < this.placed.length; i++) {
+    for (let i = first; i <= last; i++) {
       const placed = this.placed[i];
       if (placed.x - scroll > this.width) break;
       const tile = this.tileFor(i);
@@ -275,7 +288,7 @@ export class StaffRenderer {
     }
 
     this.drawGutter();
-    this.drawHighlights(scroll, songTime, first);
+    this.drawHighlights(scroll, songTime, first, last);
 
     ctx.strokeStyle = theme.staffPlayhead;
     ctx.lineWidth = 2;
@@ -297,10 +310,15 @@ export class StaffRenderer {
   }
 
   /** Підсвітка того, що звучить саме зараз — той самий колір, що й на полотні. */
-  private drawHighlights(scroll: number, songTime: number, first: number) {
+  private drawHighlights(
+    scroll: number,
+    songTime: number,
+    first: number,
+    last: number,
+  ) {
     const ctx = this.ctx;
     ctx.lineWidth = 2;
-    for (let i = first; i < this.placed.length; i++) {
+    for (let i = first; i <= last; i++) {
       const placed = this.placed[i];
       if (placed.x - scroll > this.width) break;
       const tile = this.tiles.get(i);
@@ -395,16 +413,20 @@ export class StaffRenderer {
     if (this.tiles.size > TILE_CACHE) {
       // Викидаємо найдальшу від курсора плитку, а не найстарішу: під час
       // лупу «найстаріша» — це якраз та, до якої зараз повернемось.
-      let farthest = index;
+      // Видимі не чіпаємо взагалі: на широкому екрані з дрібними тактами їх
+      // буває більше за TILE_CACHE, і викинута плитка тут-таки малювалася б
+      // знову — розкладка VexFlow щокадру замість одного разу.
+      let farthest = -1;
       let distance = -1;
       for (const key of this.tiles.keys()) {
+        if (key >= this.visibleFrom && key <= this.visibleTo) continue;
         const d = Math.abs(key - index);
         if (d > distance) {
           distance = d;
           farthest = key;
         }
       }
-      this.tiles.delete(farthest);
+      if (farthest >= 0) this.tiles.delete(farthest);
     }
     return tile;
   }
