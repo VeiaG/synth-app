@@ -2,6 +2,7 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import {
   DEFAULT_SETTINGS,
   type AppSettings,
+  type PassRecord,
   type Section,
   type SongMeta,
   type SongOverrides,
@@ -19,21 +20,38 @@ interface PracticeDB extends DBSchema {
     value: Section;
     indexes: { bySong: string };
   };
+  passes: {
+    key: string;
+    value: PassRecord;
+    indexes: { bySong: string };
+  };
   settings: { key: string; value: AppSettings };
 }
+
+/**
+ * Скільки проходів тримаємо на трек. Історія має показувати динаміку, а не
+ * накопичуватись роками: старші за це вікно нічого вже не додають.
+ */
+const PASS_LIMIT = 100;
 
 let dbPromise: Promise<IDBPDatabase<PracticeDB>> | null = null;
 
 function db() {
-  dbPromise ??= openDB<PracticeDB>('piano-practice', 1, {
-    upgrade(database) {
-      database.createObjectStore('songs', { keyPath: 'id' });
-      database.createObjectStore('overrides', { keyPath: 'songId' });
-      const sections = database.createObjectStore('sections', {
-        keyPath: 'id',
-      });
-      sections.createIndex('bySong', 'songId');
-      database.createObjectStore('settings');
+  dbPromise ??= openDB<PracticeDB>('piano-practice', 2, {
+    upgrade(database, oldVersion) {
+      if (oldVersion < 1) {
+        database.createObjectStore('songs', { keyPath: 'id' });
+        database.createObjectStore('overrides', { keyPath: 'songId' });
+        const sections = database.createObjectStore('sections', {
+          keyPath: 'id',
+        });
+        sections.createIndex('bySong', 'songId');
+        database.createObjectStore('settings');
+      }
+      if (oldVersion < 2) {
+        const passes = database.createObjectStore('passes', { keyPath: 'id' });
+        passes.createIndex('bySong', 'songId');
+      }
     },
   });
   return dbPromise;
@@ -83,6 +101,8 @@ export async function deleteSong(id: string): Promise<void> {
   await database.delete('overrides', id);
   const sections = await database.getAllFromIndex('sections', 'bySong', id);
   await Promise.all(sections.map((s) => database.delete('sections', s.id)));
+  const passes = await database.getAllFromIndex('passes', 'bySong', id);
+  await Promise.all(passes.map((p) => database.delete('passes', p.id)));
 }
 
 export async function getOverrides(
@@ -114,6 +134,30 @@ export async function deleteSection(id: string): Promise<void> {
   await (await db()).delete('sections', id);
 }
 
+/** Проходи треку, найновіші першими. */
+export async function listPasses(songId: string): Promise<PassRecord[]> {
+  const passes = await (await db()).getAllFromIndex('passes', 'bySong', songId);
+  return passes.sort((a, b) => b.at - a.at);
+}
+
+/** @returns історія треку після запису — уже підрізана до ліміту. */
+export async function savePass(pass: PassRecord): Promise<PassRecord[]> {
+  const database = await db();
+  await database.put('passes', pass);
+  const passes = (
+    await database.getAllFromIndex('passes', 'bySong', pass.songId)
+  ).sort((a, b) => b.at - a.at);
+  const extra = passes.slice(PASS_LIMIT);
+  await Promise.all(extra.map((p) => database.delete('passes', p.id)));
+  return passes.slice(0, PASS_LIMIT);
+}
+
+export async function clearPasses(songId: string): Promise<void> {
+  const database = await db();
+  const passes = await database.getAllFromIndex('passes', 'bySong', songId);
+  await Promise.all(passes.map((p) => database.delete('passes', p.id)));
+}
+
 export async function loadSettings(): Promise<AppSettings> {
   const stored = await (await db()).get('settings', 'global');
   return { ...DEFAULT_SETTINGS, ...stored };
@@ -129,15 +173,17 @@ export async function exportLibrary(): Promise<string> {
   const songs = await database.getAll('songs');
   const overrides = await database.getAll('overrides');
   const sections = await database.getAll('sections');
+  const passes = await database.getAll('passes');
   const settings = await database.get('settings', 'global');
   return JSON.stringify({
-    version: 1,
+    version: 2,
     songs: songs.map(({ data, ...meta }) => ({
       ...meta,
       data: bufferToBase64(data),
     })),
     overrides,
     sections,
+    passes,
     settings,
   });
 }
@@ -147,6 +193,8 @@ export async function importLibrary(json: string): Promise<void> {
     songs: (SongMeta & { data: string })[];
     overrides: SongOverrides[];
     sections: Section[];
+    /** Немає у файлах, експортованих версією 1. */
+    passes?: PassRecord[];
     settings?: AppSettings;
   };
   const database = await db();
@@ -155,6 +203,7 @@ export async function importLibrary(json: string): Promise<void> {
   }
   for (const o of parsed.overrides ?? []) await database.put('overrides', o);
   for (const s of parsed.sections ?? []) await database.put('sections', s);
+  for (const p of parsed.passes ?? []) await database.put('passes', p);
   if (parsed.settings) await database.put('settings', parsed.settings, 'global');
 }
 

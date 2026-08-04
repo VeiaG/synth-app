@@ -51,15 +51,26 @@ and highest key, and the app stops drawing keys you do not have. Notes that
 fall outside your range can be played by the app, folded into a nearby octave,
 or left alone — it will never wait for a key you physically cannot reach.
 
+**Progress.** Every attempt is recorded: a lap of the loop, a finished track, or
+a stretch of playing up to the pause. When one ends you get a summary — the
+score, whether it beat your previous attempt over the same spot, and the bar
+that cost you the most, with a button to loop it right away. Bars you keep
+getting wrong show up as a red strip along the top of the timeline, and the
+**Accuracy** button opens the whole history: your best, the trend over recent
+attempts, and a ranked list of trouble spots. In wait mode the score is the
+share of chords taken on the first try, since nothing can go by unplayed; in
+Play mode it is the share of notes you managed in time. Attempts are only
+recorded with a keyboard connected — watching the track play itself is not one.
+
 Also: metronome and count-in, speed from 25% to 150%, note names on the
 falling blocks, chord names above the hit line, and notes that fall upwards if
 you prefer.
 
 ## Your library
 
-Tracks, hand corrections, sections and settings are stored in your browser. Use
-**Export library** to save all of it as a single file, and **Import** to move it
-to another machine or browser.
+Tracks, hand corrections, sections, recorded attempts and settings are stored in
+your browser. Use **Export library** to save all of it as a single file, and
+**Import** to move it to another machine or browser.
 
 Interface languages: English and Ukrainian.
 

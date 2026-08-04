@@ -66,6 +66,10 @@ export const uk: Record<TranslationKey, Entry> = {
   'transport.loopDisabledSuffix': ' (вимкнено)',
   'transport.metronome': 'Метроном',
   'transport.accuracy': 'Точність {percent}%',
+  'transport.accuracyPracticeTooltip':
+    'Акорди, взяті з першої спроби. Клікни — буде історія',
+  'transport.accuracyPlayTooltip':
+    'Ноти, які ти встиг зіграти. Клікни — буде історія',
   'transport.pedal': 'Педаль',
   'transport.waiting': 'Чекаю ноту',
   'transport.tracks': 'Доріжки',
@@ -128,6 +132,54 @@ export const uk: Record<TranslationKey, Entry> = {
   'loop.deleteSectionDescription':
     '«{name}» зникне зі списку. Межі лупа й темп доведеться задати заново.',
   'loop.deleteSectionAria': 'Видалити секцію {name}',
+  'loop.sectionBest': 'Твій найкращий прохід по цій секції',
+
+  // --- Панель «Прогрес» ---
+  'progress.title': 'Прогрес',
+  'progress.current': 'Поточна спроба',
+  'progress.statClean': 'Чисто',
+  'progress.statStumbled': 'З помилкою',
+  'progress.statWrong': 'Зайві',
+  'progress.statHit': 'Зіграно',
+  'progress.statMissed': 'Пропущено',
+  'progress.hintPractice':
+    'У режимі практики нота не може проїхати повз — тому оцінка це частка акордів, узятих з першої спроби й без зайвих клавіш.',
+  'progress.hintPlay':
+    'У режимі «Гра» трек не чекає, тож оцінка — частка нот, які ти встиг зіграти вчасно.',
+  'progress.noMidi':
+    'Проходи записуються лише з під’єднаною MIDI-клавіатурою: дивитись, як трек грає сам, — не спроба.',
+  'progress.history': 'Історія',
+  'progress.empty':
+    'Проходів ще не було. Прохід записується, коли луп замикає коло, коли закінчився трек або коли ти ставиш паузу після гри.',
+  'progress.bestOf': {
+    one: 'найкращий із {count} проходу',
+    few: 'найкращий із {count} проходів',
+    many: 'найкращий із {count} проходів',
+    other: 'найкращий із {count} проходів',
+  },
+  'progress.passTooltip': '{percent}% · такти {from}–{to} · {speed}%',
+  'progress.problems': 'Проблемні місця',
+  'progress.problemsHint':
+    'Такти, де ти помилявся найчастіше за останні проходи. Клікни — поставиться луп.',
+  'progress.bar': 'Такт {bar}',
+  'progress.clear': 'Очистити історію цього треку',
+  'progress.clearTitle': 'Очистити історію?',
+  'progress.clearDescription':
+    'Усі записані проходи по цьому треку зникнуть разом із картою проблемних місць. Це не можна скасувати.',
+
+  // --- Підсумок проходу ---
+  'pass.title': 'Спроба · такти {from}–{to}',
+  'pass.titleLoop': 'Коло · такти {from}–{to}',
+  'pass.dismiss': 'Сховати підсумок',
+  'pass.record': 'рекорд',
+  'pass.summaryPractice': '{clean} з {total} акордів чисто · {wrong} зайвих нот',
+  'pass.summaryPlay': '{hit} з {total} нот · {wrong} зайвих',
+  'pass.loopWorst': {
+    one: 'Залупити такт {bar} — {count} помилка',
+    few: 'Залупити такт {bar} — {count} помилки',
+    many: 'Залупити такт {bar} — {count} помилок',
+    other: 'Залупити такт {bar} — {count} помилок',
+  },
 
   // --- Панель «Доріжки» ---
   'tracks.title': 'Доріжки файлу',

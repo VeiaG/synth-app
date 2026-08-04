@@ -10,12 +10,14 @@ import { useT } from '../i18n/useT.ts';
 import { CanvasRenderer } from '../render/canvas-renderer.ts';
 import { getEngine, useStore } from '../state/ui-store.ts';
 import { Legend } from './Legend.tsx';
+import { PassToast } from './PassToast.tsx';
 import { Segmented } from './Segmented.tsx';
 import { ShortcutsDialog } from './ShortcutsDialog.tsx';
 import { StaffStrip } from './StaffStrip.tsx';
 import { Timeline } from './Timeline.tsx';
 import { HandsPanel } from './panels/HandsPanel.tsx';
 import { LoopPanel } from './panels/LoopPanel.tsx';
+import { ProgressPanel } from './panels/ProgressPanel.tsx';
 import { SettingsPanel } from './panels/SettingsPanel.tsx';
 import { TracksPanel } from './panels/TracksPanel.tsx';
 import { TransportBar } from './panels/TransportBar.tsx';
@@ -186,10 +188,12 @@ export function PlayerScreen() {
           }}
         />
         <Legend />
+        <PassToast />
         {openPanel === 'hands' && <HandsPanel />}
         {openPanel === 'settings' && <SettingsPanel />}
         {openPanel === 'loop' && <LoopPanel />}
         {openPanel === 'tracks' && <TracksPanel />}
+        {openPanel === 'progress' && <ProgressPanel />}
       </div>
 
       <Timeline />

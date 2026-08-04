@@ -22,9 +22,32 @@ import { Transport } from './transport.ts';
 
 const TICK_MS = 25;
 
+/**
+ * Менше нот — це не спроба, а випадковий тик по клавіші. Такі «проходи»
+ * лише засмічували б історію й теплову карту.
+ */
+const MIN_PASS_NOTES = 8;
+
 export interface Loop {
   startTick: number;
   endTick: number;
+}
+
+/** Результат спроби. Ідентифікатор і час проставляє сховище, не рушій. */
+export interface PassResult {
+  songId: string;
+  startTick: number;
+  endTick: number;
+  tempoScale: number;
+  handsMode: HandsMode;
+  playMode: PlayMode;
+  hit: number;
+  missed: number;
+  wrong: number;
+  clean: number;
+  stumbled: number;
+  errorsByBar: Record<number, number>;
+  looped: boolean;
 }
 
 export interface EngineSnapshot {
@@ -44,7 +67,9 @@ export interface EngineSnapshot {
   loopPass: number;
   handsMode: HandsMode;
   playMode: PlayMode;
+  /** Оцінка поточної спроби в поточному режимі — див. `PracticeEngine.score`. */
   accuracy: number;
+  stats: { hit: number; missed: number; wrong: number; clean: number; stumbled: number };
   audioReady: boolean;
   audioProgress: number;
   midiSupport: MidiSupport;
@@ -94,7 +119,10 @@ export class Engine {
 
   onSnapshot: ((snapshot: EngineSnapshot) => void) | null = null;
   onNotesChanged: (() => void) | null = null;
+  /** Спроба завершилась — є що записати в історію. */
+  onPassComplete: ((pass: PassResult) => void) | null = null;
   private lastPublish = 0;
+  private passStartTick = 0;
 
   constructor(settings: AppSettings) {
     this.settings = settings;
@@ -166,6 +194,9 @@ export class Engine {
   }
 
   loadSong(song: Song) {
+    // Спершу закриваємо спробу по попередньому треку — далі її вже нічим
+    // не підписати: `this.song` стане іншим.
+    this.endPass();
     this.song = song;
     this.tempoMap = buildTempoMap(song);
     this.metronome.setBeats(this.tempoMap.beats);
@@ -251,6 +282,8 @@ export class Engine {
   }
 
   pause() {
+    this.endPass();
+    this.passStartTick = this.currentTick();
     this.transport.pause();
     this.transport.setBlocked(false);
     this.countInEndsAt = null;
@@ -319,6 +352,8 @@ export class Engine {
     if (options.recordUndo) {
       this.previousPositionTick = this.currentTick();
     }
+    // Стрибок обриває спробу: далі буде вже інший відрізок треку.
+    this.endPass();
     const songTime = this.tempoMap.tickToTime(clamped);
 
     // 1. Зупинити рух часу, не міняючи play/pause для UI.
@@ -344,7 +379,58 @@ export class Engine {
     this.metronome.resyncTo(songTime);
     // 8. Повернути відтворення, якщо воно було.
     if (this.wasPlayingBeforeSeek) this.transport.play();
+    this.passStartTick = clamped;
     this.publish(true);
+  }
+
+  // ── Проходи ──────────────────────────────────────────────────────────────
+
+  /**
+   * Зафіксувати спробу й почати рахувати наново.
+   *
+   * Прохід — це неперервний відрізок гри: від старту чи останнього стрибка
+   * до паузи, кінця треку або замикання кола лупа. Без під'єднаної клавіатури
+   * проходів не буває: дивитись, як трек грає сам, — не спроба.
+   */
+  private endPass(options: { looped?: boolean; region?: Loop } = {}) {
+    const { hit, missed, wrong, clean, stumbled } = this.practice.stats;
+    const substantial = hit + missed >= MIN_PASS_NOTES;
+    if (this.song && substantial && this.practice.trackMisses) {
+      // Кінець треку рушій проїжджає з запасом — межу підрізаємо, інакше
+      // прохід «закінчувався б» за останнім тактом.
+      const here = Math.min(this.currentTick(), this.song.durationTicks);
+      const region = options.region ?? {
+        startTick: Math.min(this.passStartTick, here),
+        endTick: Math.max(this.passStartTick, here),
+      };
+      this.onPassComplete?.({
+        songId: this.song.id,
+        startTick: region.startTick,
+        endTick: region.endTick,
+        tempoScale: this.transport.tempoScale,
+        handsMode: this.handsMode,
+        playMode: this.playMode,
+        hit,
+        missed,
+        wrong,
+        clean,
+        stumbled,
+        errorsByBar: this.errorsByBar(),
+        looped: options.looped ?? false,
+      });
+    }
+    this.practice.clearProgress();
+  }
+
+  /** Помилки рушія прив'язані до тіків — для карти їх треба звести в такти. */
+  private errorsByBar(): Record<number, number> {
+    const out: Record<number, number> = {};
+    if (!this.tempoMap) return out;
+    for (const [tick, count] of this.practice.errorsByTick) {
+      const bar = this.tempoMap.barAt(tick);
+      out[bar] = (out[bar] ?? 0) + count;
+    }
+    return out;
   }
 
   seekBars(delta: number) {
@@ -506,12 +592,14 @@ export class Engine {
     this.loopPass++;
     if (
       this.settings.loopAutoSpeedUp &&
-      this.practice.accuracy >= 0.95 &&
+      this.practice.score >= 0.95 &&
       this.loopPass % this.settings.loopSpeedUpAfter === 0
     ) {
       this.setTempoScale(this.transport.tempoScale + 0.05);
     }
-    this.practice.clearProgress();
+    // Коло замкнулось — це найцінніший вид проходу: межі відомі точно,
+    // тож наступний прохід буде порівнюваний з цим.
+    this.endPass({ looped: true, region: { ...this.loop } });
     this.seekTick(this.loop.startTick);
     if (this.settings.loopPauseSec > 0) {
       this.pauseUntil = this.audio.ctx.currentTime + this.settings.loopPauseSec;
@@ -560,7 +648,8 @@ export class Engine {
       loopPass: this.loopPass,
       handsMode: this.handsMode,
       playMode: this.playMode,
-      accuracy: this.practice.accuracy,
+      accuracy: this.practice.score,
+      stats: { ...this.practice.stats },
       audioReady: this.audio.ready,
       audioProgress: this.audio.loadProgress,
       midiSupport: this.midiSupport,

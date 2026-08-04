@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Kbd } from '@/components/ui/kbd';
 import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useT } from '../../i18n/useT.ts';
 import { getEngine, useStore } from '../../state/ui-store.ts';
 import { ConfirmDialog } from '../ConfirmDialog.tsx';
@@ -186,6 +187,18 @@ export function LoopPanel() {
                 >
                   {section.name}
                 </button>
+                {section.bestAccuracy !== undefined && (
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <span className="mono rounded-md bg-success/15 px-1.5 text-success">
+                          {Math.round(section.bestAccuracy * 100)}%
+                        </span>
+                      }
+                    />
+                    <TooltipContent>{t('loop.sectionBest')}</TooltipContent>
+                  </Tooltip>
+                )}
                 <span className="mono text-muted-foreground">
                   {Math.round(section.tempoScale * 100)}%
                 </span>

@@ -6,6 +6,14 @@ import { PracticeEngine, buildChunks } from './engine/practice-engine.ts';
 import { buildChordTrack, detectChord } from './model/chords.ts';
 import { assignHands, groupSonorities } from './model/hand-split.ts';
 import {
+  aggregateHeat,
+  bestAccuracy,
+  isRecord,
+  passAccuracy,
+  previousForRegion,
+  worstBars,
+} from './model/progress.ts';
+import {
   applyDeviceRange,
   countOutOfRange,
   foldIntoRange,
@@ -19,7 +27,7 @@ import {
   isPracticeNote,
   recomputeKeyRange,
 } from './model/track-roles.ts';
-import type { NoteEvent, Song } from './model/types.ts';
+import type { NoteEvent, PassRecord, Song } from './model/types.ts';
 import { Layout } from './render/layout.ts';
 
 let failed = 0;
@@ -485,6 +493,90 @@ const peHidden = practiceFor(hidden.filter(isPracticeNote));
 peHidden.update(1.0, 0);
 peHidden.noteOn(60, 0);
 check('вимкнена нота не входить в акорд очікування', peHidden.update(1.0, 0.01) === false);
+
+// ── Чисті акорди й помилки за позицією ────────────────────────────────────
+const peClean = practiceFor(waitNotes);
+peClean.trackMisses = true;
+peClean.update(1.0, 0);
+peClean.noteOn(60, 0);
+peClean.noteOn(64, 0.01);
+peClean.update(1.0, 0.02);
+check('акорд із першої спроби — чистий', peClean.stats.clean === 1 && peClean.stats.stumbled === 0, JSON.stringify(peClean.stats));
+check('чистий прохід дає score 1', peClean.score === 1, `${peClean.score}`);
+check('без помилок карта порожня', peClean.errorsByTick.size === 0);
+
+const peDirty = practiceFor(waitNotes);
+peDirty.trackMisses = true;
+peDirty.update(1.0, 0);
+peDirty.noteOn(62, 0.01); // тикнув мимо
+peDirty.noteOn(60, 0.02);
+peDirty.noteOn(64, 0.03);
+peDirty.update(1.0, 0.04);
+check('акорд із тиканням не чистий', peDirty.stats.stumbled === 1 && peDirty.stats.clean === 0, JSON.stringify(peDirty.stats));
+check('помилка лягла на тік свого чанка', peDirty.errorsByTick.get(960) === 1, JSON.stringify([...peDirty.errorsByTick]));
+check('score у wait-mode рахує чисті акорди, а не ноти', peDirty.score === 0 && peDirty.accuracy === 1, `${peDirty.score}/${peDirty.accuracy}`);
+
+// ── Режим «Гра»: чанк має зараховуватись, а не автоматично ставати промахом ─
+function playFor(notes: NoteEvent[]) {
+  const engine = new PracticeEngine();
+  engine.waitMode = false;
+  engine.trackMisses = true;
+  engine.setSong(notes, new Set(['left', 'right'] as const));
+  engine.resetTo(0);
+  return engine;
+}
+const pePlay = playFor(waitNotes);
+let playAnchored = false;
+pePlay.onChunkPassed = () => { playAnchored = true; };
+check('«Гра» не блокує транспорт', pePlay.update(0.5, 0) === false);
+check('задовго до ноти нічого не рахується', pePlay.stats.hit === 0 && pePlay.stats.missed === 0);
+pePlay.update(0.95, 0.1);
+pePlay.noteOn(60, 0.11);
+pePlay.noteOn(64, 0.12);
+check('«Гра» зараховує зіграний акорд', pePlay.stats.hit === 2, JSON.stringify(pePlay.stats));
+check('«Гра» не тягне транспорт до чанка', !playAnchored);
+pePlay.update(2.5, 1.0); // повз ноту на 2 c
+check('«Гра» рахує пропущену ноту', pePlay.stats.missed === 1, JSON.stringify(pePlay.stats));
+check('пропущена нота лягла в карту помилок', pePlay.errorsByTick.get(1920) === 1, JSON.stringify([...pePlay.errorsByTick]));
+check('«Гра» рахує score по нотах', Math.abs(pePlay.accuracy - 2 / 3) < 1e-9, `${pePlay.accuracy}`);
+
+// ── Історія проходів ──────────────────────────────────────────────────────
+function pass(over: Partial<PassRecord> = {}): PassRecord {
+  return {
+    id: `p${Math.random()}`, songId: 's', at: 1, startTick: 0, endTick: 1920,
+    tempoScale: 1, handsMode: 'both', playMode: 'practice',
+    hit: 0, missed: 0, wrong: 0, clean: 10, stumbled: 0,
+    errorsByBar: {}, looped: true, ...over,
+  };
+}
+
+check('точність практики — частка чистих акордів', passAccuracy(pass({ clean: 8, stumbled: 2 })) === 0.8);
+check('точність «Гри» — частка зіграних нот', passAccuracy(pass({ playMode: 'play', hit: 9, missed: 1 })) === 0.9);
+check('прохід без спроб не ділить на нуль', passAccuracy(pass({ clean: 0, stumbled: 0 })) === 1);
+
+const history = [
+  pass({ id: 'p3', at: 3, errorsByBar: { 5: 1, 9: 4 } }),
+  pass({ id: 'p2', at: 2, errorsByBar: { 9: 2 } }),
+  pass({ id: 'p1', at: 1, errorsByBar: { 5: 7 } }),
+];
+const heat = aggregateHeat(history);
+check('карта сумує помилки по тактах', heat.get(9) === 6 && heat.get(5) === 8, JSON.stringify([...heat]));
+check('вікно карти обмежує глибину історії', aggregateHeat(history, 1).get(5) === 1, JSON.stringify([...aggregateHeat(history, 1)]));
+const worst = worstBars(heat);
+check('найгірші такти йдуть першими', worst[0].bar === 5 && worst[0].errors === 8, JSON.stringify(worst));
+
+const regionA = pass({ id: 'a1', at: 10, startTick: 0, endTick: 960, clean: 5, stumbled: 5 });
+const regionB = pass({ id: 'b1', at: 11, startTick: 960, endTick: 1920, clean: 10 });
+const regionA2 = pass({ id: 'a2', at: 12, startTick: 0, endTick: 960, clean: 9, stumbled: 1 });
+const mixed = [regionA2, regionB, regionA];
+check('порівнюємо лише той самий відрізок', previousForRegion(mixed, regionA2)?.id === 'a1', previousForRegion(mixed, regionA2)?.id);
+check('першому проходу немає з чим порівнюватись', previousForRegion(mixed, regionA) === null);
+check('кращий результат — рекорд', isRecord(mixed, regionA2));
+check('перший прохід рекордом не рахується', !isRecord(mixed, regionA));
+const regionA3 = pass({ id: 'a3', at: 13, startTick: 0, endTick: 960, clean: 1, stumbled: 9 });
+check('гірший результат не рекорд', !isRecord([regionA3, ...mixed], regionA3));
+check('найкраще з історії', bestAccuracy(mixed) === 1, `${bestAccuracy(mixed)}`);
+check('порожня історія не має найкращого', bestAccuracy([]) === null);
 
 if (failed > 0) throw new Error(`${failed} перевірок провалено`);
 console.log('\nВСІ ПЕРЕВІРКИ ПРОЙДЕНО');
