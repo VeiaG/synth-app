@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { Engine } from '../engine/engine.ts';
+import { aggregateHeat } from '../model/progress.ts';
 import type { NoteEvent } from '../model/types.ts';
 import { handColor, theme } from '../render/theme.ts';
 import { getEngine, useStore } from '../state/ui-store.ts';
 
-const HEIGHT = 56;
+/** Смуга помилок зверху. Порожня, поки не зіграно жодного проходу. */
+const HEAT_HEIGHT = 6;
+const HEIGHT = 62;
 const GRAB_PX = 12; // не 2 px — саме через це «багнуте перетягування»
 const DRAG_THRESHOLD = 4;
 
@@ -19,7 +22,15 @@ export function Timeline() {
   const baseRef = useRef<HTMLCanvasElement | null>(null);
   const baseKeyRef = useRef('');
   const song = useStore((s) => s.song);
+  const passes = useStore((s) => s.passes);
   const setScrubPreview = useStore((s) => s.setScrubPreview);
+  // Карта живе в ref з тієї ж причини, що й виділення: її читає щокадру
+  // канвас, а React про неї нічого знати не має.
+  const heat = useMemo(() => aggregateHeat(passes), [passes]);
+  const heatRef = useRef(heat);
+  useEffect(() => {
+    heatRef.current = heat;
+  }, [heat]);
   // Виділення живе в ref: канвас читає його щокадру, React перемальовувати нічого.
   const selectionRef = useRef<{ a: number; b: number } | null>(null);
   const modeRef = useRef<Mode>('none');
@@ -74,6 +85,10 @@ export function Timeline() {
 
       const toX = (tick: number) => (tick / song.durationTicks) * width;
 
+      // Теплова карта: де ти спотикався останні проходи. Поки історії немає,
+      // смуга просто порожня — таймлайн виглядає як і раніше.
+      drawHeat(ctx, heatRef.current, engine, song.durationTicks, toX);
+
       // Виділення лупа.
       const selection = selectionRef.current;
       const loop = selection
@@ -88,15 +103,16 @@ export function Timeline() {
         ctx.fillStyle = engine.loopEnabled || selection
           ? 'rgba(255,180,84,0.22)'
           : 'rgba(255,255,255,0.08)';
-        ctx.fillRect(x1, 0, x2 - x1, HEIGHT);
+        // Нижче смуги помилок: інакше жовтий серпанок з'їдає червоне.
+        ctx.fillRect(x1, HEAT_HEIGHT, x2 - x1, HEIGHT - HEAT_HEIGHT);
         ctx.fillStyle = theme.loopEdge;
         ctx.fillRect(x1 - 1, 0, 2, HEIGHT);
         ctx.fillRect(x2 - 1, 0, 2, HEIGHT);
         ctx.font = 'bold 10px system-ui, sans-serif';
         ctx.textAlign = 'left';
-        ctx.fillText('A', x1 + 3, 11);
+        ctx.fillText('A', x1 + 3, HEAT_HEIGHT + 12);
         ctx.textAlign = 'right';
-        ctx.fillText('B', x2 - 3, 11);
+        ctx.fillText('B', x2 - 3, HEAT_HEIGHT + 12);
       }
 
       // Курсор: під час перетягування — превʼю, інакше реальна позиція.
@@ -232,6 +248,34 @@ export function Timeline() {
   );
 }
 
+/**
+ * Смуга «де ти помиляєшся». Насиченість — від кількості помилок у такті
+ * відносно найгіршого такту, тож найтемніше місце завжди одне: те саме,
+ * куди варто поставити луп.
+ */
+function drawHeat(
+  ctx: CanvasRenderingContext2D,
+  heat: Map<number, number>,
+  engine: Engine,
+  durationTicks: number,
+  toX: (tick: number) => number,
+): void {
+  const tempoMap = engine.tempoMap;
+  if (heat.size === 0 || !tempoMap) return;
+  const max = Math.max(...heat.values());
+  ctx.fillStyle = theme.missed;
+  for (const [bar, errors] of heat) {
+    if (errors <= 0) continue;
+    const start = tempoMap.barStartTick(bar);
+    const end =
+      bar < tempoMap.barCount ? tempoMap.barStartTick(bar + 1) : durationTicks;
+    const x = toX(start);
+    ctx.globalAlpha = 0.3 + 0.7 * (errors / max);
+    ctx.fillRect(x, 0, Math.max(2, toX(end) - x), HEAT_HEIGHT);
+  }
+  ctx.globalAlpha = 1;
+}
+
 function snap(engine: Engine, tick: number, alt: boolean): number {
   if (alt || !engine.tempoMap) return tick;
   // Луп, що починається за півдолі до такту, звучить як помилка.
@@ -267,7 +311,7 @@ function buildMinimap(
   ctx.fillStyle = 'rgba(255,255,255,0.04)';
   ctx.fillRect(0, 0, width, HEIGHT);
 
-  const histTop = 14;
+  const histTop = HEAT_HEIGHT + 14;
   const histHeight = 26;
   for (let i = 0; i < buckets; i++) {
     const total = left[i] + right[i];

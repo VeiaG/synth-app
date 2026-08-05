@@ -37,7 +37,7 @@ export const en = {
   'library.demoBadge': 'demo',
   'library.deleteTitle': 'Delete track?',
   'library.deleteDescription':
-    '“{title}” will disappear from the library together with its hand split and saved sections. You will have to upload the file again.',
+    '“{title}” will disappear from the library together with its hand split, saved sections and recorded progress. You will have to upload the file again.',
   'library.deleteAria': 'Delete {title}',
   'library.export': 'Export library',
   'library.import': 'Import',
@@ -78,6 +78,10 @@ export const en = {
   'transport.loopDisabledSuffix': ' (disabled)',
   'transport.metronome': 'Metronome',
   'transport.accuracy': 'Accuracy {percent}%',
+  'transport.accuracyPracticeTooltip':
+    'Chords taken on the first try. Click for the history',
+  'transport.accuracyPlayTooltip':
+    'Notes you managed to play. Click for the history',
   'transport.pedal': 'Pedal',
   'transport.waiting': 'Waiting for note',
   'transport.tracks': 'Tracks',
@@ -142,6 +146,50 @@ export const en = {
   'loop.deleteSectionDescription':
     '“{name}” will disappear from the list. You will have to set the loop bounds and tempo again.',
   'loop.deleteSectionAria': 'Delete section {name}',
+  'loop.sectionBest': 'Your best pass over this section',
+
+  // --- Панель «Прогрес» ---
+  'progress.title': 'Progress',
+  'progress.current': 'Current attempt',
+  'progress.statClean': 'Clean',
+  'progress.statStumbled': 'Stumbled',
+  'progress.statWrong': 'Extra',
+  'progress.statHit': 'Played',
+  'progress.statMissed': 'Missed',
+  'progress.hintPractice':
+    'In Practice mode nothing can go by unplayed — the score is the share of chords taken on the first try, with no extra keys.',
+  'progress.hintPlay':
+    'In Play mode the track does not wait, so the score is the share of notes you managed to play in time.',
+  'progress.noMidi':
+    'Passes are only recorded with a MIDI keyboard connected — watching the track play itself is not an attempt.',
+  'progress.history': 'History',
+  'progress.empty':
+    'No passes yet. One is recorded when a loop closes a lap, when the track ends, or when you pause after playing a while.',
+  'progress.bestOf': {
+    one: 'best of {count} pass',
+    other: 'best of {count} passes',
+  },
+  'progress.passTooltip': '{percent}% · bars {from}–{to} · {speed}%',
+  'progress.problems': 'Trouble spots',
+  'progress.problemsHint':
+    'Bars where you went wrong most often over the recent passes. Click to loop one.',
+  'progress.bar': 'Bar {bar}',
+  'progress.clear': 'Clear the history of this track',
+  'progress.clearTitle': 'Clear the history?',
+  'progress.clearDescription':
+    'Every recorded pass over this track will disappear together with the trouble-spot map. This cannot be undone.',
+
+  // --- Підсумок проходу ---
+  'pass.title': 'Attempt · bars {from}–{to}',
+  'pass.titleLoop': 'Lap · bars {from}–{to}',
+  'pass.dismiss': 'Hide the summary',
+  'pass.record': 'best yet',
+  'pass.summaryPractice': '{clean} of {total} chords clean · {wrong} extra notes',
+  'pass.summaryPlay': '{hit} of {total} notes · {wrong} extra',
+  'pass.loopWorst': {
+    one: 'Loop bar {bar} — {count} error',
+    other: 'Loop bar {bar} — {count} errors',
+  },
 
   // --- Панель «Доріжки» ---
   'tracks.title': 'File tracks',

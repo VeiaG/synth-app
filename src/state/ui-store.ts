@@ -1,8 +1,9 @@
 import { create } from 'zustand';
-import { Engine, type EngineSnapshot } from '../engine/engine.ts';
+import { Engine, type EngineSnapshot, type PassResult } from '../engine/engine.ts';
 import { setLanguage, t } from '../i18n/index.ts';
 import { applyOverrides, assignHands } from '../model/hand-split.ts';
 import { parseMidi } from '../model/parse-midi.ts';
+import { passAccuracy } from '../model/progress.ts';
 import { applyDeviceRange } from '../model/range-fit.ts';
 import { applyTrackRoles, defaultTrackRoles } from '../model/track-roles.ts';
 import {
@@ -10,6 +11,7 @@ import {
   type AppSettings,
   type Hand,
   type NoteId,
+  type PassRecord,
   type Section,
   type Song,
   type SongMeta,
@@ -43,8 +45,67 @@ export function getEngine(): Engine {
     engineInstance.onSnapshot = (snapshot) => {
       useStore.setState({ snapshot });
     };
+    engineInstance.onPassComplete = (result) => void recordPass(result);
   }
   return engineInstance;
+}
+
+/**
+ * Записи проходів ідуть строго по черзі. Два проходи можуть закритись майже
+ * одночасно (коло лупа й одразу пауза), а між читанням секції та її записом
+ * є await — паралельні виклики затерли б свіжий рекорд старішим.
+ */
+let passQueue: Promise<void> = Promise.resolve();
+
+function recordPass(result: PassResult): Promise<void> {
+  passQueue = passQueue.then(() => writePass(result));
+  return passQueue;
+}
+
+/**
+ * Записати спробу в історію. Викликається з рушія, тобто поза React —
+ * тому працюємо через `useStore.getState()`, а не через хуки.
+ */
+async function writePass(result: PassResult): Promise<void> {
+  const state = useStore.getState();
+  // Прохід міг закритись уже після переходу на інший трек — до історії він
+  // усе одно належить, а от у видимий стан його класти не можна.
+  const current = state.song?.id === result.songId;
+  const section = current
+    ? state.sections.find(
+        (s) =>
+          s.startTick === result.startTick && s.endTick === result.endTick,
+      )
+    : undefined;
+
+  const at = Date.now();
+  const pass: PassRecord = {
+    ...result,
+    id: `pass-${at}-${Math.random().toString(36).slice(2, 8)}`,
+    at,
+    sectionId: section?.id,
+  };
+  const passes = await db.savePass(pass);
+
+  // Секція — те, що ти реально відпрацьовуєш, тож її рекорд оновлюємо одразу.
+  // Порівнюємо з тим, що лежить у базі, а не зі знімком стора: знімок міг
+  // застаріти, а рекорд затирати гіршим результатом не можна.
+  if (section) {
+    const accuracy = passAccuracy(pass);
+    const stored = (await db.listSections(result.songId)).find(
+      (s) => s.id === section.id,
+    );
+    if (stored && accuracy > (stored.bestAccuracy ?? 0)) {
+      await db.saveSection({ ...stored, bestAccuracy: accuracy });
+    }
+  }
+
+  if (useStore.getState().song?.id !== result.songId) return;
+  useStore.setState({
+    passes,
+    lastPass: pass,
+    sections: await db.listSections(result.songId),
+  });
 }
 
 interface BuiltinEntry {
@@ -61,11 +122,15 @@ export interface UiState {
   songMeta: SongMeta | null;
   overrides: SongOverrides | null;
   sections: Section[];
+  /** Історія спроб поточного треку, найновіші першими. */
+  passes: PassRecord[];
+  /** Щойно закритий прохід — для підсумку над таймлайном. */
+  lastPass: PassRecord | null;
   snapshot: EngineSnapshot | null;
   trackRoles: Record<number, TrackRole>;
   /** Візуальний курсор під час перетягування. Справжній seek — на pointerup. */
   scrubPreviewTick: number | null;
-  openPanel: 'hands' | 'settings' | 'loop' | 'tracks' | null;
+  openPanel: 'hands' | 'settings' | 'loop' | 'tracks' | 'progress' | null;
   /** Довідка по гарячих клавішах (клавіша «?»). */
   showShortcuts: boolean;
   status: string | null;
@@ -87,6 +152,8 @@ export interface UiState {
   saveCurrentLoopAsSection: (name: string) => Promise<void>;
   applySection: (section: Section) => void;
   removeSection: (id: string) => Promise<void>;
+  dismissLastPass: () => void;
+  clearPassHistory: () => Promise<void>;
   setStatus: (status: string | null) => void;
 }
 
@@ -98,6 +165,8 @@ export const useStore = create<UiState>((set, get) => ({
   songMeta: null,
   overrides: null,
   sections: [],
+  passes: [],
+  lastPass: null,
   snapshot: null,
   trackRoles: {},
   scrubPreviewTick: null,
@@ -151,6 +220,8 @@ export const useStore = create<UiState>((set, get) => ({
       overrides,
       trackRoles,
       sections: await db.listSections(id),
+      passes: await db.listPasses(id),
+      lastPass: null,
       screen: 'player',
       library: await db.listSongs(),
       snapshot: engine.snapshot(),
@@ -331,6 +402,18 @@ export const useStore = create<UiState>((set, get) => ({
     const { song } = get();
     await db.deleteSection(id);
     if (song) set({ sections: await db.listSections(song.id) });
+  },
+
+  dismissLastPass: () => set({ lastPass: null }),
+
+  clearPassHistory: async () => {
+    const { song } = get();
+    if (!song) return;
+    await db.clearPasses(song.id);
+    // Поки тривало видалення, могли відкрити інший трек — тоді порожній
+    // список належить не йому.
+    if (get().song?.id !== song.id) return;
+    set({ passes: [], lastPass: null });
   },
 
   setStatus: (status) => set({ status }),

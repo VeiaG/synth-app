@@ -93,6 +93,40 @@ export interface Section {
   createdAt: number;
 }
 
+/**
+ * Один зафіксований прохід — неперервний відрізок гри від старту (чи останнього
+ * стрибка) до паузи, кінця треку або замикання кола лупа.
+ *
+ * Зберігаємо сирі лічильники, а не готовий відсоток: що вважати «точністю»,
+ * залежить від режиму (див. `passAccuracy`), і це може ще змінитись.
+ */
+export interface PassRecord {
+  id: string;
+  songId: string;
+  at: number; // Date.now()
+  startTick: number;
+  endTick: number;
+  /** Прохід збігся зі збереженою секцією — тоді він іде і в її рекорд. */
+  sectionId?: string;
+  tempoScale: number;
+  handsMode: HandsMode;
+  playMode: PlayMode;
+  /** Ноти, зараховані як зіграні. */
+  hit: number;
+  /** Ноти, що проїхали повз (буває тільки в режимі «Гра»). */
+  missed: number;
+  /** Натиски повз ноту. */
+  wrong: number;
+  /** Акорди, взяті з першої спроби — головна метрика wait-mode. */
+  clean: number;
+  /** Акорди, на яких ти тикався або які проїхали. */
+  stumbled: number;
+  /** Такт → скільки помилок. Тільки такти з помилками — це джерело теплової карти. */
+  errorsByBar: Record<number, number>;
+  /** Прохід замкнув коло лупа, а не обірвався посеред. */
+  looped: boolean;
+}
+
 /** Все, що користувач змінив у конкретному треку. Окремий запис у БД. */
 export interface SongOverrides {
   songId: string;

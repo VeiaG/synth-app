@@ -144,12 +144,20 @@ export function TransportBar() {
           {t('transport.metronome')}
         </Chip>
 
-        <Badge variant="outline" className="h-7 gap-1.5 px-2.5">
-          <TargetIcon className="text-muted-foreground" />
+        <Chip
+          icon={<TargetIcon />}
+          selected={openPanel === 'progress'}
+          tooltip={
+            snapshot.playMode === 'practice'
+              ? t('transport.accuracyPracticeTooltip')
+              : t('transport.accuracyPlayTooltip')
+          }
+          onClick={() => toggle('progress')}
+        >
           {t('transport.accuracy', {
             percent: Math.round(snapshot.accuracy * 100),
           })}
-        </Badge>
+        </Chip>
 
         {snapshot.pedalDown && (
           <Badge className="h-7 border-warning/40 bg-warning/15 px-2.5 text-warning">
