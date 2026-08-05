@@ -25,7 +25,7 @@ export const uk: Record<TranslationKey, Entry> = {
   'library.demoBadge': 'демо',
   'library.deleteTitle': 'Видалити трек?',
   'library.deleteDescription':
-    '«{title}» зникне з бібліотеки разом із розділенням рук і збереженими секціями. Файл доведеться завантажити заново.',
+    '«{title}» зникне з бібліотеки разом із розділенням рук, збереженими секціями та історією проходів. Файл доведеться завантажити заново.',
   'library.deleteAria': 'Видалити {title}',
   'library.export': 'Експорт бібліотеки',
   'library.import': 'Імпорт',

@@ -37,7 +37,7 @@ export const en = {
   'library.demoBadge': 'demo',
   'library.deleteTitle': 'Delete track?',
   'library.deleteDescription':
-    '“{title}” will disappear from the library together with its hand split and saved sections. You will have to upload the file again.',
+    '“{title}” will disappear from the library together with its hand split, saved sections and recorded progress. You will have to upload the file again.',
   'library.deleteAria': 'Delete {title}',
   'library.export': 'Export library',
   'library.import': 'Import',

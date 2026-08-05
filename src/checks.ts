@@ -540,6 +540,24 @@ check('«Гра» рахує пропущену ноту', pePlay.stats.missed =
 check('пропущена нота лягла в карту помилок', pePlay.errorsByTick.get(1920) === 1, JSON.stringify([...pePlay.errorsByTick]));
 check('«Гра» рахує score по нотах', Math.abs(pePlay.accuracy - 2 / 3) < 1e-9, `${pePlay.accuracy}`);
 
+// Затиснути акорд заздалегідь і тримати — не спосіб зіграти його вчасно.
+const peEarly = playFor(waitNotes);
+peEarly.update(0.1, 0);
+peEarly.noteOn(60, 0.01);
+peEarly.noteOn(64, 0.02);
+check('завчасний натиск не зараховується наперед', peEarly.stats.hit === 0, JSON.stringify(peEarly.stats));
+peEarly.update(0.95, 0.5); // чанк уже у вікні, але натиски — ні
+check('затиснутий заздалегідь акорд не зараховується сам', peEarly.stats.hit === 0, JSON.stringify(peEarly.stats));
+peEarly.update(1.4, 0.9);
+check('він же лишається промахом', peEarly.stats.missed === 2 && peEarly.stats.clean === 0, JSON.stringify(peEarly.stats));
+
+// А натиск у вікні — зараховується, навіть якщо клавішу вже відпущено.
+const peLate = playFor(waitNotes);
+peLate.update(0.9, 0);
+peLate.noteOn(60, 0.01);
+peLate.noteOn(64, 0.02);
+check('вчасний натиск зараховується', peLate.stats.hit === 2, JSON.stringify(peLate.stats));
+
 // ── Історія проходів ──────────────────────────────────────────────────────
 function pass(over: Partial<PassRecord> = {}): PassRecord {
   return {

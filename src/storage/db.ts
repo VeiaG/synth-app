@@ -140,16 +140,23 @@ export async function listPasses(songId: string): Promise<PassRecord[]> {
   return passes.sort((a, b) => b.at - a.at);
 }
 
+/** Лишити лише найновіші `PASS_LIMIT` проходів треку. @returns що лишилось. */
+async function prunePasses(
+  database: IDBPDatabase<PracticeDB>,
+  songId: string,
+): Promise<PassRecord[]> {
+  const passes = (await database.getAllFromIndex('passes', 'bySong', songId))
+    .sort((a, b) => b.at - a.at);
+  const extra = passes.slice(PASS_LIMIT);
+  await Promise.all(extra.map((p) => database.delete('passes', p.id)));
+  return passes.slice(0, PASS_LIMIT);
+}
+
 /** @returns історія треку після запису — уже підрізана до ліміту. */
 export async function savePass(pass: PassRecord): Promise<PassRecord[]> {
   const database = await db();
   await database.put('passes', pass);
-  const passes = (
-    await database.getAllFromIndex('passes', 'bySong', pass.songId)
-  ).sort((a, b) => b.at - a.at);
-  const extra = passes.slice(PASS_LIMIT);
-  await Promise.all(extra.map((p) => database.delete('passes', p.id)));
-  return passes.slice(0, PASS_LIMIT);
+  return prunePasses(database, pass.songId);
 }
 
 export async function clearPasses(songId: string): Promise<void> {
@@ -203,7 +210,13 @@ export async function importLibrary(json: string): Promise<void> {
   }
   for (const o of parsed.overrides ?? []) await database.put('overrides', o);
   for (const s of parsed.sections ?? []) await database.put('sections', s);
-  for (const p of parsed.passes ?? []) await database.put('passes', p);
+  const touchedSongs = new Set<string>();
+  for (const p of parsed.passes ?? []) {
+    await database.put('passes', p);
+    touchedSongs.add(p.songId);
+  }
+  // Імпорт міг долити проходів до вже наявних — ліміт має триматись і тут.
+  for (const songId of touchedSongs) await prunePasses(database, songId);
   if (parsed.settings) await database.put('settings', parsed.settings, 'global');
 }
 

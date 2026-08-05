@@ -107,6 +107,8 @@ export class Engine {
   loop: Loop | null = null;
   loopEnabled = false;
   loopPass = 0;
+  /** Скільки кіл поспіль пройдено чисто — гейт автопришвидшення. */
+  private cleanLoopStreak = 0;
   settings: AppSettings;
 
   private countInEndsAt: number | null = null;
@@ -205,6 +207,7 @@ export class Engine {
     this.loop = null;
     this.loopEnabled = false;
     this.loopPass = 0;
+    this.cleanLoopStreak = 0;
     this.seekTick(0);
   }
 
@@ -456,6 +459,7 @@ export class Engine {
     this.loop = loop;
     this.loopEnabled = loop !== null;
     this.loopPass = 0;
+    this.cleanLoopStreak = 0;
     this.updateHorizon();
     if (loop && options.jumpToStart !== false) {
       this.seekTick(loop.startTick, { recordUndo: true });
@@ -590,12 +594,19 @@ export class Engine {
     if (songTime < endTime) return;
 
     this.loopPass++;
+    // «Після N чистих проходів» означає N поспіль, а не кожен N-й будь-який.
+    // І прохід без жодної спроби (немає клавіатури — немає й акордів у
+    // лічильнику) чистим не є: score там 1 тільки тому, що ділити нема що.
+    const attempted = this.practice.stats.clean + this.practice.stats.stumbled;
+    if (attempted > 0 && this.practice.score >= 0.95) this.cleanLoopStreak++;
+    else this.cleanLoopStreak = 0;
+
     if (
       this.settings.loopAutoSpeedUp &&
-      this.practice.score >= 0.95 &&
-      this.loopPass % this.settings.loopSpeedUpAfter === 0
+      this.cleanLoopStreak >= this.settings.loopSpeedUpAfter
     ) {
       this.setTempoScale(this.transport.tempoScale + 0.05);
+      this.cleanLoopStreak = 0;
     }
     // Коло замкнулось — це найцінніший вид проходу: межі відомі точно,
     // тож наступний прохід буде порівнюваний з цим.

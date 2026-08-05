@@ -35,6 +35,8 @@ export interface Chunk {
  */
 interface HitRecord {
   at: number; // realTime натискання
+  /** Позиція в треку в момент натиску — щоб «Гра» знала, чи вчасно він. */
+  songAt: number;
   held: boolean;
   consumed: boolean;
 }
@@ -144,7 +146,12 @@ export class PracticeEngine {
     this.heldPitches.add(pitch);
     // Новий натиск завжди перекриває попередній запис — тобто дає свіжий,
     // ще не зарахований натиск для тієї самої висоти.
-    this.hits.set(pitch, { at: realTime, held: true, consumed: false });
+    this.hits.set(pitch, {
+      at: realTime,
+      songAt: this.lastSongTime,
+      held: true,
+      consumed: false,
+    });
 
     const chunk = this.currentChunk;
     if (!chunk) return;
@@ -160,7 +167,9 @@ export class PracticeEngine {
     // Перевіряємо одразу, а не чекаємо наступного тику: інакше коротке
     // стакато встигло б відпуститись до перевірки й не зарахуватись.
     if (this.waiting) this.tryResolve(realTime);
-    else if (!this.waitMode && this.inPlayWindow(chunk)) this.consume(realTime);
+    else if (!this.waitMode && this.inPlayWindow(chunk)) {
+      this.consume(realTime, chunk.time);
+    }
   }
 
   private inPlayWindow(chunk: Chunk): boolean {
@@ -189,6 +198,17 @@ export class PracticeEngine {
   }
 
   /**
+   * Натиск зроблено достатньо близько до долі чанка.
+   *
+   * Потрібно лише в режимі «Гра»: там час не чекає, тож затиснутий заздалегідь
+   * акорд не має зараховуватись сам, щойно нота до нього доїде. У wait-mode
+   * центру немає — рух і так стоїть, поки не зіграєш.
+   */
+  private inTime(rec: HitRecord, center: number | null): boolean {
+    return center === null || Math.abs(rec.songAt - center) <= PLAY_WINDOW;
+  }
+
+  /**
    * Знайти вільний натиск під потрібну висоту.
    * `used` не дає одному натиску закрити дві ноти акорду.
    */
@@ -196,15 +216,23 @@ export class PracticeEngine {
     pitch: number,
     realTime: number,
     used: HitRecord[],
+    center: number | null = null,
   ): HitRecord | null {
     const direct = this.hits.get(pitch);
-    if (direct && this.isLive(direct, realTime) && !used.includes(direct)) {
+    if (
+      direct &&
+      this.isLive(direct, realTime) &&
+      this.inTime(direct, center) &&
+      !used.includes(direct)
+    ) {
       return direct;
     }
     if (!this.octaveTolerance) return null;
     for (const [played, rec] of this.hits) {
       if ((played - pitch) % 12 !== 0) continue;
-      if (this.isLive(rec, realTime) && !used.includes(rec)) return rec;
+      if (this.isLive(rec, realTime) && this.inTime(rec, center) && !used.includes(rec)) {
+        return rec;
+      }
     }
     return null;
   }
@@ -234,7 +262,7 @@ export class PracticeEngine {
         // Пасивний режим: час не зупиняється, але спробу все одно оцінюємо —
         // інакше «Гра» рахувала б промахом усе підряд.
         if (songTime < chunk.time - PLAY_WINDOW) return false;
-        if (this.consume(realTime)) continue;
+        if (this.consume(realTime, chunk.time)) continue;
         if (songTime > chunk.time + PLAY_WINDOW) {
           this.finishChunk(chunk, false);
           continue;
@@ -257,13 +285,13 @@ export class PracticeEngine {
    * Спільне для обох режимів: різниця лише в тому, що wait-mode додатково
    * підтягує транспорт до чанка, а «Гра» — ні.
    */
-  private consume(realTime: number): boolean {
+  private consume(realTime: number, center: number | null = null): boolean {
     const chunk = this.currentChunk;
     if (!chunk) return false;
 
     const used: HitRecord[] = [];
     for (const pitch of chunk.pitches) {
-      const hit = this.freshHitFor(pitch, realTime, used);
+      const hit = this.freshHitFor(pitch, realTime, used, center);
       if (!hit) return false;
       used.push(hit);
     }

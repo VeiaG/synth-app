@@ -51,10 +51,22 @@ export function getEngine(): Engine {
 }
 
 /**
+ * Записи проходів ідуть строго по черзі. Два проходи можуть закритись майже
+ * одночасно (коло лупа й одразу пауза), а між читанням секції та її записом
+ * є await — паралельні виклики затерли б свіжий рекорд старішим.
+ */
+let passQueue: Promise<void> = Promise.resolve();
+
+function recordPass(result: PassResult): Promise<void> {
+  passQueue = passQueue.then(() => writePass(result));
+  return passQueue;
+}
+
+/**
  * Записати спробу в історію. Викликається з рушія, тобто поза React —
  * тому працюємо через `useStore.getState()`, а не через хуки.
  */
-async function recordPass(result: PassResult): Promise<void> {
+async function writePass(result: PassResult): Promise<void> {
   const state = useStore.getState();
   // Прохід міг закритись уже після переходу на інший трек — до історії він
   // усе одно належить, а от у видимий стан його класти не можна.
@@ -76,10 +88,15 @@ async function recordPass(result: PassResult): Promise<void> {
   const passes = await db.savePass(pass);
 
   // Секція — те, що ти реально відпрацьовуєш, тож її рекорд оновлюємо одразу.
+  // Порівнюємо з тим, що лежить у базі, а не зі знімком стора: знімок міг
+  // застаріти, а рекорд затирати гіршим результатом не можна.
   if (section) {
     const accuracy = passAccuracy(pass);
-    if (accuracy > (section.bestAccuracy ?? 0)) {
-      await db.saveSection({ ...section, bestAccuracy: accuracy });
+    const stored = (await db.listSections(result.songId)).find(
+      (s) => s.id === section.id,
+    );
+    if (stored && accuracy > (stored.bestAccuracy ?? 0)) {
+      await db.saveSection({ ...stored, bestAccuracy: accuracy });
     }
   }
 
@@ -393,6 +410,9 @@ export const useStore = create<UiState>((set, get) => ({
     const { song } = get();
     if (!song) return;
     await db.clearPasses(song.id);
+    // Поки тривало видалення, могли відкрити інший трек — тоді порожній
+    // список належить не йому.
+    if (get().song?.id !== song.id) return;
     set({ passes: [], lastPass: null });
   },
 
